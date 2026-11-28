@@ -1173,7 +1173,8 @@
     const g = state.gamification || {};
     const lvlTag = $('#lvlTag');
     const coinsVal = $('#coinsVal');
-    if (lvlTag) lvlTag.textContent = `Lv.${g.level || 1}`;
+    const isEn = (typeof lang === 'function' ? lang() : (document.documentElement.lang || 'ar')) === 'en';
+    if (lvlTag) lvlTag.textContent = isEn ? `Lv.${g.level || 1}` : `المستوى ${digits(g.level || 1)}`;
     if (coinsVal) coinsVal.textContent = digits(g.coins || 0);
   }
 
@@ -3158,7 +3159,7 @@
 
     // Level Badge
     const lvlEl = $('#habitsMiniLevelBadge');
-    if (lvlEl) lvlEl.textContent = `Lv.${digits(wayfinder.level || 1)}`;
+    if (lvlEl) lvlEl.textContent = isEn ? `Lv.${digits(wayfinder.level || 1)}` : `المستوى ${digits(wayfinder.level || 1)}`;
 
     // Title
     const titleEl = $('#habitsMiniTitle');

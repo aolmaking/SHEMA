@@ -21,7 +21,7 @@
       'habits.tabSleepMood': 'مختبر النوم والمزاج',
       'habits.tabKpis': 'محرك الـ KPIs والترابط',
       'habits.tabManager': 'إدارة وبناء العادات',
-      'habits.tabAtlas': 'أطلس العوالم الحيّة (The Living Atlas)',
+      'habits.tabAtlas': 'أطلس العوالم الحيّة',
       'atlas.havenGold': 'ذهب الملاذ',
       'habits.tabBackup': 'النسخ الاحتياطي والتقارير',
       'habits.presetsQuickBar': '⚡ قوالب جاهزة ومعدة مسبقاً (اختر لتعبئة النموذج بضغطة واحدة):',
@@ -29,11 +29,11 @@
       'habits.legendSkip': 'تخطي (إجازة/عذر)',
       'habits.legendPartial': 'جزئية',
       'habits.legendEmpty': 'غير منجزة',
-      'habits.allRoutines': 'كل الفترات (All Routines)',
-      'habits.routineMorning': '☀️ الصباح (Morning)',
-      'habits.routineAfternoon': '🌤️ بعد الظهر (Afternoon)',
-      'habits.routineEvening': '🌙 المساء (Evening)',
-      'habits.routineAnytime': '⚡ أي وقت خلال اليوم (Anytime)',
+      'habits.allRoutines': 'كل الفترات',
+      'habits.routineMorning': '☀️ الصباح',
+      'habits.routineAfternoon': '🌤️ بعد الظهر',
+      'habits.routineEvening': '🌙 المساء',
+      'habits.routineAnytime': '⚡ أي وقت خلال اليوم',
       'habits.dailyTotals': 'مجموع إنجاز اليوم',
       'habits.viewWeekly': 'أسبوعي مركز',
       'habits.viewCompact': 'شهري مدمج',
@@ -50,16 +50,16 @@
       'habits.todaySkip': '⏸️ تم التخطي',
       'habits.todayPartial': '½ إنجاز جزئي',
       'habits.todayEmpty': '⚪ تسجيل إنجاز اليوم',
-      'habits.chartMoodTitle': 'مخطط المزاج ومستوى التوتر (Mood & Stress Tracker)',
+      'habits.chartMoodTitle': 'مخطط المزاج ومستوى التوتر',
       'habits.chartMoodSub': 'منحنى تقلبات المزاج متراكب مع مؤشر التوتر اليومي عبر الشهر',
       'habits.legendMoodTag': '● المزاج (1-5)',
       'habits.legendStressTag': '● التوتر (1-10)',
-      'habits.chartSleepTitle': 'مختبر ساعات النوم ونطاقات الراحة (Sleep Duration & Zones)',
+      'habits.chartSleepTitle': 'مختبر ساعات النوم ونطاقات الراحة',
       'habits.chartSleepSub': 'أعمدة ساعات النوم (الأخضر: 7-9س صحي، الأصفر: 6-7س، الأحمر: أقل من 6س)',
       'habits.legendSleepGood': '■ نوم مثالي (7-9h)',
       'habits.legendSleepWarn': '■ نوم خفيف (6-7h)',
       'habits.legendSleepBad': '■ حرمان من النوم (<6h)',
-      'habits.chartScreenTitle': 'مقارنة وقت الشاشة وساعات النوم (Screen Time vs Sleep)',
+      'habits.chartScreenTitle': 'مقارنة وقت الشاشة وساعات النوم',
       'habits.chartScreenSub': 'يوضح الترابط بين السهر على الأجهزة الإلكترونية ونقص ساعات النوم',
       'habits.quickLogDay': 'توثيق بيانات يوم محدد',
       'habits.selectDate': 'التاريخ',
@@ -82,14 +82,14 @@
       'habits.avgSleep': 'متوسط ساعات النوم',
       'habits.longestStreak': 'أطول سلسلة استمرار',
       'habits.bestDay': 'أفضل أيام الأسبوع',
-      'habits.correlationsTitle': 'الترابط الإحصائي ومعامل بيرسون (Pearson Correlation r)',
+      'habits.correlationsTitle': 'الترابط الإحصائي ومعامل بيرسون',
       'habits.tagSleepMood': 'نوم vs مزاج',
       'habits.corrSleepMoodDesc': 'يتم قياس مدى تأثير ساعات النوم الإيجابي على استقرار وتقييم المزاج.',
       'habits.tagSleepHabits': 'نوم vs إنجاز العادات',
       'habits.corrSleepHabitsDesc': 'يتم رصد تأثير النوم الكافي على طاقة إنجاز العادات في اليوم التالي.',
       'habits.tagMoodStress': 'مزاج vs توتر',
       'habits.corrMoodStressDesc': 'ترابط عكسي طبيعي: انخفاض مستوى التوتر يرتبط مباشرة بتحسن ملحوظ في مؤشرات العافية.',
-      'habits.habitStrengthTitle': 'مؤشر قوة واستقرار العادات (Habit Strength Index)',
+      'habits.habitStrengthTitle': 'مؤشر قوة واستقرار العادات',
       'habits.colHabit': 'العادة',
       'habits.colRoutine': 'الفترة',
       'habits.colStrength': 'مؤشر القوة',
@@ -101,26 +101,26 @@
       'habits.habitNamePh': 'مثال: قراءة 20 صفحة، ركوب الدراجة...',
       'habits.habitNameEn': 'اسم العادة بالإنجليزية (اختياري)',
       'habits.habitNameEnPh': 'e.g. Daily Reading, Cycling...',
-      'habits.routineLabel': 'الفترة / الروتين (Routine)',
-      'habits.categoryLabel': 'التصنيف (Category)',
-      'habits.catGeneral': '⭐ عام (General)',
-      'habits.catHealth': '🏃‍♂️ صحة ولياقة (Health)',
-      'habits.catProductivity': '🎯 إنتاجية وعمل (Productivity)',
-      'habits.catLearning': '📖 تعلم ومعرفة (Learning)',
-      'habits.catSpirit': '✨ روحانيات وتأمل (Spirit)',
-      'habits.catMind': '🧘‍♂️ عقل وتطوير ذات (Mind)',
-      'habits.inputTypeLabel': 'نوع المدخلات (Input Type)',
-      'habits.typeBoolean': '✓ علامة صح أو خطأ (Yes / No)',
-      'habits.typeNumber': '🔢 عدد كمي مستهدف (Numeric Target)',
-      'habits.typeDuration': '⏱️ مدة زمنية (Duration / Minutes)',
-      'habits.typePercentage': '📊 نسبة مئوية (Percentage 0-100%)',
-      'habits.typeRating': '⭐ تقييم تدريجي (Rating)',
+      'habits.routineLabel': 'الفترة / الروتين',
+      'habits.categoryLabel': 'التصنيف',
+      'habits.catGeneral': '⭐ عام',
+      'habits.catHealth': '🏃‍♂️ صحة ولياقة',
+      'habits.catProductivity': '🎯 إنتاجية وعمل',
+      'habits.catLearning': '📖 تعلم ومعرفة',
+      'habits.catSpirit': '✨ روحانيات وتأمل',
+      'habits.catMind': '🧘‍♂️ عقل وتطوير ذات',
+      'habits.inputTypeLabel': 'نوع المدخلات',
+      'habits.typeBoolean': '✓ علامة صح أو خطأ',
+      'habits.typeNumber': '🔢 عدد كمي مستهدف',
+      'habits.typeDuration': '⏱️ مدة زمنية بالدقائق',
+      'habits.typePercentage': '📊 نسبة مئوية',
+      'habits.typeRating': '⭐ تقييم تدريجي',
       'habits.targetValLabel': 'الهدف المستهدف والوحدة',
       'habits.unitPh': 'الوحدة: صفحة، كوب، دقيقة...',
-      'habits.frequencyLabel': 'التكرار والأيام المرنة (Flexible Frequency)',
+      'habits.frequencyLabel': 'التكرار والأيام المرنة',
       'habits.freqDaily': 'يومي (كل يوم)',
       'habits.freqWeekly': 'عدد مرات أسبوعياً (مثلاً 3 مرات في الأسبوع)',
-      'habits.freqSpecific': 'أيام محددة من الأسبوع (Specific Days)',
+      'habits.freqSpecific': 'أيام محددة من الأسبوع',
       'habits.targetDaysPerWeek': 'كم يوماً في الأسبوع؟',
       'habits.selectDays': 'اختر الأيام النشطة',
       'habits.daySat': 'السبت',
@@ -131,7 +131,7 @@
       'habits.dayThu': 'الخميس',
       'habits.dayFri': 'الجمعة',
       'habits.iconEmoji': 'الأيقونة (إيموجي)',
-      'habits.colorPicker': 'لون التمييز (Color)',
+      'habits.colorPicker': 'لون التمييز',
       'habits.existingHabits': 'العادات الحالية المفعلة',
       'habits.backupTitle': 'النسخ الاحتياطي وتصدير البيانات',
       'habits.backupSub': 'تصدير كامل بيانات عاداتك وسجلات النوم والمزاج لضمان عدم فقدانها',
@@ -155,15 +155,15 @@
       'habits.notLogged': 'غير مسجل',
       'habits.corrRequiresData': 'يتطلب حساب الارتباط الإحصائي تسجيل 3 أيام على الأقل من النوم والمزاج.',
       'habits.days': 'يوم',
-      'habits.tabGamification': 'تحديات السلاسل والأوسمة (Streaks)',
-      'habits.daysStreak': 'أيام متتالية من الإنجاز! (days streak!)',
-      'habits.streakChallengeTitle': 'تحدي السلاسل (Streak challenge)',
-      'habits.streakStarted': 'تاريخ بدء السلسلة (Streak started)',
-      'habits.streakRecord': 'أعلى رقم قياسي (Streak record)',
-      'habits.streakMilestones': 'محطات الأوسمة المتتالية (Streak milestones)',
+      'habits.tabGamification': 'تحديات السلاسل والأوسمة',
+      'habits.daysStreak': 'أيام متتالية من الإنجاز!',
+      'habits.streakChallengeTitle': 'تحدي السلاسل',
+      'habits.streakStarted': 'تاريخ بدء السلسلة',
+      'habits.streakRecord': 'أعلى رقم قياسي',
+      'habits.streakMilestones': 'محطات الأوسمة المتتالية',
       'habits.heroLevelTitle': 'مستوى الانضباط والبطولة',
       'habits.coins': 'العملات الذهبية',
-      'habits.shopTitle': 'متجر المكافآت الذاتية (Self-Reward Shop)',
+      'habits.shopTitle': 'متجر المكافآت الذاتية',
       'habits.shopSub': 'استبدل عملاتك الذهبية بمكافآت حقيقية تحفزك على الالتزام اليومي',
       'habits.claimRewardBtn': 'استبدال الآن',
       'habits.rewardClaimed': 'تم استبدال المكافأة بنجاح! استمتع بها 🎉',
@@ -171,16 +171,16 @@
       'habits.addReward': 'إضافة مكافأة جديدة',
       'habits.rewardCost': 'التكلفة بالعملات',
       'habits.claimedHistory': 'سجل المكافآت المستبدلة',
-      'habits.badHabitTitle': 'كاسر العادات ومقاومتها (Habit Breaker)',
+      'habits.badHabitTitle': 'كاسر العادات ومقاومتها',
       'habits.badHabitSub': 'تتبع العادات التي تريد الإقلاع عنها، كل يوم صمود يمنحك نقاط مرونة ومكافآت مضاعفة',
       'habits.resistedDays': 'أيام صمود ومقاومة',
       'habits.markResisted': 'قاومت اليوم 🛡️',
       'habits.resistedSuccess': '✓ صامد ومقاوم',
-      'habits.heatmapTitle': 'خريطة النشاط والاستمرارية (Activity Heatmap - 90 Days)',
+      'habits.heatmapTitle': 'خريطة النشاط والاستمرارية',
       'habits.heatmapSub': 'مصفوفة إنجاز العادات عبر آخر 90 يوماً مثل نشاط GitHub',
       'habits.heatmapLess': 'أقل',
       'habits.heatmapMore': 'أكثر',
-      'habits.dailyReflection': 'خاطرة وتأمل اليوم (Daily Reflection)',
+      'habits.dailyReflection': 'خاطرة وتأمل اليوم',
       'habits.dailyReflectionPh': 'اكتب فكرة سريعة أو تأمل عن إنجازك اليوم...',
       'habits.saveNote': 'حفظ الخاطرة',
       'habits.noteSaved': 'تم حفظ الخاطرة بنجاح ✨',
@@ -195,32 +195,32 @@
       'habits.freqInterval': 'كل عدد أيام محدد (Every X Days)',
       'habits.intervalDays': 'كل كم يوم؟',
       'habits.themeMatch': 'مطابق للنظام (App Theme)',
-      'habits.kpiChartsTitle': 'المخططات البيانية للسلوك والإنتاجية (Behavioral Analytics Charts)',
-      'habits.chartRoutineTitle': 'مقارنة الانضباط حسب فترات اليوم (Routine Adherence)',
+      'habits.kpiChartsTitle': 'المخططات البيانية للسلوك والإنتاجية',
+      'habits.chartRoutineTitle': 'مقارنة الانضباط حسب فترات اليوم',
       'habits.chartRoutineSub': 'نسب الإنجاز بين الصباح، بعد الظهر، المساء، وأي وقت',
-      'habits.chartDayOfWeekTitle': 'توزيع الإنجاز عبر أيام الأسبوع (Day-of-Week Drop-offs)',
+      'habits.chartDayOfWeekTitle': 'توزيع الإنجاز عبر أيام الأسبوع',
       'habits.chartDayOfWeekSub': 'رصد أيام التراجع وانخفاض الإنتاجية (من السبت إلى الجمعة)',
-      'habits.chartSleepCompletionTitle': 'منحنى تأثير النوم على إنجاز العادات (Sleep vs Completion)',
+      'habits.chartSleepCompletionTitle': 'منحنى تأثير النوم على إنجاز العادات',
       'habits.chartSleepCompletionSub': 'العلاقة المباشرة بين ساعات النوم ونسبة إنجاز المهام في اليوم التالي',
-      'habits.chartMoodProdTitle': 'تأثير الحالة المزاجية على الإنتاجية (Mood vs Productivity)',
+      'habits.chartMoodProdTitle': 'تأثير الحالة المزاجية على الإنتاجية',
       'habits.chartMoodProdSub': 'معدل الإنجاز في أيام المزاج المرتفع مقارنة بأيام التوتر والإرهاق',
       'habits.enablePomodoroLabel': '⏱️ تفعيل مؤقت بومودورو للتركيز لهذه العادة',
       'habits.enablePomodoroHint': 'يظهر زر التركيز السريع (⏱️) مباشرة على بطاقة العادة لبدء جلسة عمل مركّزة فوراً.',
-      'habits.syncToTodoLabel': '📋 إضافة مهمة تلقائية في قائمة المهام (To-Do List)',
+      'habits.syncToTodoLabel': '📋 إضافة مهمة تلقائية في قائمة المهام',
       'habits.todoPriorityLabel': 'أولوية المهمة في To-Do:',
-      'habits.prioNormal': 'عادية 🟢 (Normal)',
-      'habits.prioImportant': 'مهمة ⚡ 🟠 (Important)',
-      'habits.prioUrgent': 'عاجلة 🚨 🔴 (Urgent)',
-      'habits.syncToCalendarLabel': '📅 ربط بالتقويم وإنشاء حدث يومي تلقائي (Calendar Event)',
+      'habits.prioNormal': 'عادية 🟢',
+      'habits.prioImportant': 'مهمة ⚡ 🟠',
+      'habits.prioUrgent': 'عاجلة 🚨 🔴',
+      'habits.syncToCalendarLabel': '📅 ربط بالتقويم وإنشاء حدث يومي تلقائي',
       'habits.calTimeLabel': 'توقيت الحدث في التقويم:',
       'habits.calDurationLabel': 'مدة الحدث:',
-      'habits.triggerCueLabel': 'المحفز أو الإشارة البديهية (Trigger / Cue)',
+      'habits.triggerCueLabel': 'المحفز أو الإشارة البديهية',
       'habits.triggerCuePh': 'مثال: بعد صلاة الفجر، عند فتح الحاسوب...',
-      'habits.reminderTimeLabel': 'وقت التذكير اليومي (Time)',
+      'habits.reminderTimeLabel': 'وقت التذكير اليومي',
       'habits.targetGoalStreakLabel': 'الهدف المستهدف للسلسلة (أيام)',
       'habits.notesLabel': 'الدافع والغاية وملاحظات تحفيزية',
       'habits.notesPh': 'لماذا أريد الالتزام بهذه العادة؟ وكيف ستغير حياتي؟',
-      'habits.questsTitle': 'المهام اليومية وتحديات الزعيم (Daily Quests & Boss Bounties)',
+      'habits.questsTitle': 'المهام اليومية وتحديات الزعيم',
       'habits.questsSub': 'أنجز أهدافك اليومية لتحصيل جوائز إضافية من الذهب والخبرة ودروع السلاسل',
       'habits.habitStrength': 'قوة واستقرار العادة',
     },
@@ -5743,6 +5743,247 @@
     { id: 'inv_15', name: 'قنديل النور الهادئ (Lantern of Tranquility)', icon: '🪔', type: 'قنديل', stat: 'طرد الشتات', desc: 'يبدد ظلمات القلق والشتات وينير دروب المساء الهادئة قبل النوم.' }
   ];
 
+  
+  // ── THE LIVING ATLAS: CHARACTER CUSTOMIZER SYSTEM ──
+  const ATLAS_CHARACTER_ARCHETYPES = [
+    {
+      id: 'wayfinder_pilgrim',
+      file: '06_the_wayfinder_pilgrim_journey.jpg',
+      titleAr: 'سالك الدرب الأخضر',
+      titleEn: 'Verdant Wayfinder',
+      descAr: 'رحالة العوالم القديمة بعصا البلورة وعباءة الغابة، خطوته تبدد الضباب.',
+      descEn: 'Pilgrim of ancient realms with glowing staff and forest cloak.'
+    },
+    {
+      id: 'bulwark_knight',
+      file: '31_isometric_grid_world_wayfinder_pedestal.jpg',
+      titleAr: 'فارس الصخر والملاذ',
+      titleEn: 'Stone Bulwark Knight',
+      descAr: 'حارس صامد بدرع صخري عتيق وسيف الإرادة، يثبت في وجه العواصف.',
+      descEn: 'Resolute guardian with stone shield and blade of willpower.'
+    },
+    {
+      id: 'sir_pip',
+      file: '29_bird_knight_with_greatsword_companion.jpg',
+      titleAr: 'الفارس بيب الجسور',
+      titleEn: 'Sir Pip Avian Knight',
+      descAr: 'فارس طائر صغير بحجمه عظيم بعزيمته، يحمل سيفاً يفوق قامته.',
+      descEn: 'Small avian knight wielding a greatsword with fearless resolve.'
+    },
+    {
+      id: 'starlight_scholar',
+      file: '07_cartographer_study_haven_library.jpg',
+      titleAr: 'عالم ضياء النجوم',
+      titleEn: 'Starlight Scholar',
+      descAr: 'حكيم المخطوطات والأسطرلاب الفلكي، يحلل العادات ويفك شفرات الأنماط.',
+      descEn: 'Sage of ancient scrolls and astrolabes, deciphering habits.'
+    },
+    {
+      id: 'sage_toad',
+      file: '21_woodland_sage_toad_turnaround_sheet.jpg',
+      titleAr: 'حكيم الغابة الضفدع',
+      titleEn: 'Woodland Sage Toad',
+      descAr: 'الشيخ الحكيم بالقبعة القرمزية والغليون الخشبي، يعلمك الأناة والهدوء.',
+      descEn: 'Wise woodland elder with red hood and pipe, teaching serenity.'
+    },
+    {
+      id: 'miro_shifter',
+      file: '27_miro_shadow_spirit_poses_character_sheet.jpg',
+      titleAr: 'شبح ضياء الظل',
+      titleEn: 'Miro Starlight Shifter',
+      descAr: 'كائن نوراني يتحول بخفة بين أطياف النور والظل، متقبلاً كل العثرات.',
+      descEn: 'Luminous spirit shifting gracefully between starlight and shadow.'
+    }
+  ];
+
+  const ATLAS_MANTLE_COLORS = [
+    { id: 'forest', nameAr: 'الغابة الزمردية', nameEn: 'Verdant Forest', hex: '#10b981', glow: 'rgba(16, 185, 129, 0.6)' },
+    { id: 'azure', nameAr: 'الأزرق السماوي', nameEn: 'Celestial Azure', hex: '#0ea5e9', glow: 'rgba(14, 165, 233, 0.6)' },
+    { id: 'amber', nameAr: 'الذهبي الوهاج', nameEn: 'Radiant Amber', hex: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },
+    { id: 'crimson', nameAr: 'القرمزي الملكي', nameEn: 'Royal Crimson', hex: '#f43f5e', glow: 'rgba(244, 63, 94, 0.6)' },
+    { id: 'violet', nameAr: 'البنفسجي النجمي', nameEn: 'Astral Violet', hex: '#8b5cf6', glow: 'rgba(139, 92, 246, 0.6)' },
+    { id: 'slate', nameAr: 'الحجري العتيق', nameEn: 'Ancient Slate', hex: '#64748b', glow: 'rgba(100, 116, 139, 0.6)' }
+  ];
+
+  const ATLAS_WAYFINDER_TITLES = [
+    { ar: 'غارس الخطوة الأولى', en: 'Planter of the First Step' },
+    { ar: 'سالك البدايات', en: 'The Dawn Wayfinder' },
+    { ar: 'حارس الملاذ الحي', en: 'Haven Sentinel' },
+    { ar: 'مستكشف الآثار العتيقة', en: 'Relic Seeker' },
+    { ar: 'رائد الخطوات الثابتة', en: 'Steady Vanguard' },
+    { ar: 'نساج النور والحكمة', en: 'Light Weaver' },
+    { ar: 'سيد الإرادة والهدوء', en: 'Master of Serene Will' }
+  ];
+
+  function getSavedWayfinderAvatar() {
+    try {
+      const raw = localStorage.getItem('atlas_wayfinder_avatar');
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return {
+      archetypeId: 'wayfinder_pilgrim',
+      mantleId: 'forest',
+      title: 'غارس الخطوة الأولى'
+    };
+  }
+
+  function saveWayfinderAvatar(data) {
+    try {
+      localStorage.setItem('atlas_wayfinder_avatar', JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  function applyWayfinderAvatarVisuals(avatar, isEn = false) {
+    const arch = ATLAS_CHARACTER_ARCHETYPES.find(a => a.id === avatar.archetypeId) || ATLAS_CHARACTER_ARCHETYPES[0];
+    const mantle = ATLAS_MANTLE_COLORS.find(m => m.id === avatar.mantleId) || ATLAS_MANTLE_COLORS[0];
+
+    const heroImg = document.getElementById('atlasHeroSpriteArt');
+    if (heroImg) heroImg.src = `../assets/brand/living-atlas/${arch.file}`;
+
+    const tacticalImg = document.getElementById('atlasTacticalHeroImg');
+    if (tacticalImg) tacticalImg.src = `../assets/brand/living-atlas/${arch.file}`;
+
+    const badge = document.getElementById('atlasHeroMantleBadge');
+    if (badge) {
+      badge.style.backgroundColor = mantle.hex;
+      badge.style.boxShadow = `0 0 10px ${mantle.hex}`;
+      badge.title = isEn ? mantle.nameEn : mantle.nameAr;
+    }
+
+    const halo = document.getElementById('atlasWayfinderHalo');
+    if (halo) {
+      halo.style.boxShadow = `0 0 35px ${mantle.glow}`;
+    }
+
+    if (avatar.title) {
+      const titleEl = document.getElementById('atlasWayfinderTitle');
+      if (titleEl) titleEl.textContent = avatar.title;
+    }
+  }
+
+  function initAtlasCharacterCustomizer(wf = {}, isEn = false) {
+    const customizerModal = document.getElementById('atlasCharacterCustomizerModal');
+    const closeBtn = document.getElementById('atlasCustomizerCloseBtn');
+    const cancelBtn = document.getElementById('atlasCustomizerCancelBtn');
+    const saveBtn = document.getElementById('atlasCustomizerSaveBtn');
+    const grid = document.getElementById('atlasArchetypesGrid');
+    const mantlePalette = document.getElementById('atlasMantlePalette');
+    const titleSelect = document.getElementById('atlasCustomizerTitleSelect');
+
+    const openTriggers = [
+      document.getElementById('atlasCustomizeHeroBtn'),
+      document.getElementById('atlasCustomHeroPill'),
+      document.getElementById('atlasWayfinderAvatarBox')
+    ];
+
+    let currentAvatar = getSavedWayfinderAvatar();
+    applyWayfinderAvatarVisuals(currentAvatar, isEn);
+
+    let tempArchetype = currentAvatar.archetypeId;
+    let tempMantle = currentAvatar.mantleId;
+    let tempTitle = currentAvatar.title;
+
+    function renderCustomizerUI() {
+      // 1. Archetype Cards
+      if (grid) {
+        grid.innerHTML = '';
+        ATLAS_CHARACTER_ARCHETYPES.forEach(arch => {
+          const card = document.createElement('div');
+          card.className = 'archetype-card' + (arch.id === tempArchetype ? ' selected' : '');
+          card.innerHTML = `
+            <span class="arch-check">✓</span>
+            <img class="arch-thumb" src="../assets/brand/living-atlas/${arch.file}" alt="${isEn ? arch.titleEn : arch.titleAr}">
+            <div class="arch-title">${isEn ? arch.titleEn : arch.titleAr}</div>
+            <div class="arch-desc">${isEn ? arch.descEn : arch.descAr}</div>
+          `;
+          card.onclick = () => {
+            tempArchetype = arch.id;
+            grid.querySelectorAll('.archetype-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            try { playAtlasSound('card'); } catch (_) {}
+          };
+          grid.appendChild(card);
+        });
+      }
+
+      // 2. Mantle Palette Chips
+      if (mantlePalette) {
+        mantlePalette.innerHTML = '';
+        ATLAS_MANTLE_COLORS.forEach(m => {
+          const chip = document.createElement('div');
+          chip.className = 'mantle-color-chip' + (m.id === tempMantle ? ' selected' : '');
+          chip.style.backgroundColor = m.hex;
+          chip.title = isEn ? m.nameEn : m.nameAr;
+          chip.onclick = () => {
+            tempMantle = m.id;
+            mantlePalette.querySelectorAll('.mantle-color-chip').forEach(c => c.classList.remove('selected'));
+            chip.classList.add('selected');
+            try { playAtlasSound('card'); } catch (_) {}
+          };
+          mantlePalette.appendChild(chip);
+        });
+      }
+
+      // 3. Title Options
+      if (titleSelect) {
+        titleSelect.innerHTML = '';
+        ATLAS_WAYFINDER_TITLES.forEach(tItem => {
+          const opt = document.createElement('option');
+          opt.value = isEn ? tItem.en : tItem.ar;
+          opt.textContent = isEn ? tItem.en : tItem.ar;
+          if (opt.value === tempTitle) opt.selected = true;
+          titleSelect.appendChild(opt);
+        });
+      }
+    }
+
+    const openCustomizer = () => {
+      currentAvatar = getSavedWayfinderAvatar();
+      tempArchetype = currentAvatar.archetypeId;
+      tempMantle = currentAvatar.mantleId;
+      tempTitle = currentAvatar.title;
+      renderCustomizerUI();
+      if (customizerModal) customizerModal.hidden = false;
+      try { playAtlasSound('card'); } catch (_) {}
+    };
+
+    openTriggers.forEach(btn => {
+      if (btn) btn.onclick = (e) => {
+        e.stopPropagation();
+        openCustomizer();
+      };
+    });
+
+    if (closeBtn && customizerModal) closeBtn.onclick = () => { customizerModal.hidden = true; };
+    if (cancelBtn && customizerModal) cancelBtn.onclick = () => { customizerModal.hidden = true; };
+
+    if (saveBtn && customizerModal) {
+      saveBtn.onclick = () => {
+        const chosenTitle = titleSelect ? titleSelect.value : tempTitle;
+        const newAvatar = {
+          archetypeId: tempArchetype,
+          mantleId: tempMantle,
+          title: chosenTitle
+        };
+        saveWayfinderAvatar(newAvatar);
+        applyWayfinderAvatarVisuals(newAvatar, isEn);
+        customizerModal.hidden = true;
+        try { playAtlasSound('level_up'); } catch (_) {}
+
+        // Add log entry
+        const logEntries = document.getElementById('atlasJourneyLogEntries');
+        if (logEntries) {
+          const entry = document.createElement('div');
+          entry.className = 'log-entry sys';
+          entry.innerHTML = isEn
+            ? '🎨 <strong>Hero Customized:</strong> New archetype and mantle applied.'
+            : '🎨 <strong>تخصيص البطل:</strong> تم اعتماد المظهر الجديد والوشاح بنجاح.';
+          logEntries.prepend(entry);
+        }
+      };
+    }
+  }
+
   function initAtlasGameModals() {
     // 1. Inventory Modal Wiring
     const invModal = document.getElementById('atlasInventoryModal');
@@ -5812,7 +6053,7 @@
         setTimeout(() => {
           chestModal.hidden = true;
           chestOpenBtn.disabled = false;
-          chestOpenBtn.textContent = '✨ فتح الصندوق (Open)';
+          chestOpenBtn.textContent = (state.language === 'en') ? '✨ Open Chest' : '✨ فتح الصندوق';
           if (chestReveal) chestReveal.style.display = 'none';
         }, 2200);
       };
@@ -5827,10 +6068,11 @@
     if (levelCloseBtn && levelModal) levelCloseBtn.onclick = () => { levelModal.hidden = true; };
     if (levelSkipBtn && levelModal) levelSkipBtn.onclick = () => { levelModal.hidden = true; };
 
+    const isEnDraft = (state.language === 'en');
     const draftOptions = [
-      { id: 'c_bash', name: 'ضربة السحق (Bash)', archetype: 'strike', cost: '2⚡', icon: '🔨', effect: 'إنجاز خطوتين متتاليتين مع +2 حصانة', rewards: '+20 XP | +8 ذهب' },
-      { id: 'c_pommel', name: 'طعنة الاستمرار (Pommel Strike)', archetype: 'strike', cost: '1⚡', icon: '🗡️', effect: 'إنجاز سريع وسحب بطاقة تركيز إضافية', rewards: '+15 XP | +5 ذهب' },
-      { id: 'c_shrug', name: 'درع التماسك (Shrug It Off)', archetype: 'defend', cost: '1⚡', icon: '🛡️', effect: 'كسب 8 حصانة درع وصرف أي شعور بالذنب', rewards: '+12 XP | +4 ذهب' }
+      { id: 'c_bash', name: isEnDraft ? 'Bash Strike' : 'ضربة السحق', archetype: 'strike', cost: '2⚡', icon: '🔨', effect: isEnDraft ? 'Complete two steps with +2 Shield' : 'إنجاز خطوتين متتاليتين مع +2 حصانة', rewards: '+20 XP | +8 ذهب' },
+      { id: 'c_pommel', name: isEnDraft ? 'Pommel Strike' : 'طعنة الاستمرار', archetype: 'strike', cost: '1⚡', icon: '🗡️', effect: isEnDraft ? 'Quick resolve + draw focus card' : 'إنجاز سريع وسحب بطاقة تركيز إضافية', rewards: '+15 XP | +5 ذهب' },
+      { id: 'c_shrug', name: isEnDraft ? 'Shrug It Off' : 'درع التماسك', archetype: 'defend', cost: '1⚡', icon: '🛡️', effect: isEnDraft ? 'Gain 8 shield and dismiss guilt' : 'كسب 8 حصانة درع وصرف أي شعور بالذنب', rewards: '+12 XP | +4 ذهب' }
     ];
 
     if (levelDraftGrid) {
@@ -5924,7 +6166,7 @@
       const floorEl = $('#atlasHudFloorText');
       const wfLevel = atlasState?.wayfinder?.level || 1;
       if (floorEl) {
-        floorEl.textContent = wfLevel === 1 ? 'الملاذ الأول (Floor 1)' : `الملاذ (Floor ${wfLevel})`;
+        floorEl.textContent = (state.language === 'en') ? `Haven Floor ${wfLevel}` : (wfLevel === 1 ? 'الملاذ الأول' : `الملاذ ${wfLevel}`);
       }
 
       const dToday = (typeof todayStr === 'function' ? todayStr() : formatLocalDate(new Date()));
@@ -5951,13 +6193,13 @@
       if (statHpEl) statHpEl.textContent = `${hpVal}/50`;
 
       const heroLevelEl = $('#atlasHeroLevelTag');
-      if (heroLevelEl) heroLevelEl.textContent = `Lv. ${wfLevel}`;
+      if (heroLevelEl) heroLevelEl.textContent = (state.language === 'en') ? `Lv. ${wfLevel}` : `المستوى ${wfLevel}`;
 
       const statWillEl = $('#atlasStatWill');
-      if (statWillEl) statWillEl.textContent = `${6 + wfLevel * 2} ATK`;
+      if (statWillEl) statWillEl.textContent = (state.language === 'en') ? `${6 + wfLevel * 2} ATK` : `${6 + wfLevel * 2} هجوم`;
 
       const statShieldEl = $('#atlasStatShield');
-      if (statShieldEl) statShieldEl.textContent = `${completedCount * 3} Block`;
+      if (statShieldEl) statShieldEl.textContent = (state.language === 'en') ? `${completedCount * 3} Block` : `${completedCount * 3} درع`;
     } catch (err) {
       console.warn('[Atlas] Error in renderAtlasGameHud:', err);
     }
@@ -6000,23 +6242,24 @@
           card.className = 'action-card';
 
           let archetype = 'strike';
-          let archetypeName = '⚔️ ضربة إرادة (Strike)';
+          const isEnCard = (state.language === 'en');
+          let archetypeName = isEnCard ? '⚔️ Strike of Will' : '⚔️ ضربة إرادة';
           let cardIcon = '⚔️';
           let cardDesc = 'توجيه ضربة حاسمة للتردد والتسويف';
           const cat = (habit.category || habit.routine || '').toLowerCase();
           if (cat.includes('health') || cat.includes('صحة') || cat.includes('رياضة') || cat.includes('طعام')) {
             archetype = 'nourish';
-            archetypeName = '🌿 غذاء وحيوية (Nourish)';
+            archetypeName = isEnCard ? '🌿 Vital Nourish' : '🌿 غذاء وحيوية';
             cardIcon = '🌱';
             cardDesc = 'تجديد طاقة البدن والسكينة الحيوية';
           } else if (cat.includes('focus') || cat.includes('deep') || cat.includes('عمل') || cat.includes('تركيز') || cat.includes('برمجة')) {
             archetype = 'channel';
-            archetypeName = '✨ تركيز عميق (Channel)';
+            archetypeName = isEnCard ? '✨ Deep Channel' : '✨ تركيز عميق';
             cardIcon = '⚡';
             cardDesc = 'استحضار الحضور الذهني وصقل المهارة';
           } else if (cat.includes('evening') || cat.includes('مساء') || cat.includes('نوم') || cat.includes('شكر')) {
             archetype = 'defend';
-            archetypeName = '🛡️ حماية وثبات (Defend)';
+            archetypeName = isEnCard ? '🛡️ Shield & Defend' : '🛡️ حماية وثبات';
             cardIcon = '🛡️';
             cardDesc = 'تحصين مكاسب اليوم والاسترخاء الهادئ';
           }
@@ -6038,7 +6281,7 @@
               <span>🌿 +1 تتابع</span>
             </div>
             <button type="button" class="btn-card-execute" data-habit-id="${habit.id}">
-              ⚡ تنفيذ الفعل (Execute)
+              ${isEnCard ? '⚡ Execute Action' : '⚡ تنفيذ الفعل'}
             </button>
           `;
 
@@ -6690,6 +6933,7 @@
     try { initAtlasSporeCanvas(); } catch (e) { console.warn(e); }
     try { renderAtlasGameHud(atlasState, state.habits); } catch (e) { console.warn(e); }
     try { renderAtlasTacticalStage(atlasState, state.habits); } catch (e) { console.warn(e); }
+    try { initAtlasCharacterCustomizer(wf, isEn); } catch (e) { console.warn(e); }
     try { initAtlasCompanions(wf, isEn); } catch (e) { console.warn(e); }
     try { initAtlasTerritoryScrolls(isEn); } catch (e) { console.warn(e); }
     try { renderAtlasGrimoire(atlasState, isEn); } catch (e) { console.warn(e); }
