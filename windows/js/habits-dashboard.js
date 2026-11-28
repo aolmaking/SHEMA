@@ -4932,6 +4932,31 @@
       });
     });
 
+    // Atlas Sub-Navigation Tabs Wiring (Resilient and available immediately on boot)
+    $$('.atlas-subnav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetView = btn.dataset.atlasView;
+        $$('.atlas-subnav-btn').forEach(b => b.classList.toggle('active', b === btn));
+        const subviews = [
+          { id: 'atlasSubViewMap', view: 'map' },
+          { id: 'atlasSubViewTrials', view: 'trials' },
+          { id: 'atlasSubViewSkills', view: 'skills' },
+          { id: 'atlasSubViewWorkshop', view: 'workshop' },
+          { id: 'atlasSubViewBazaar', view: 'bazaar' },
+          { id: 'atlasSubViewChronicles', view: 'chronicles' },
+          { id: 'atlasSubViewMiro', view: 'miro' },
+          { id: 'atlasSubViewGallery', view: 'gallery' },
+        ];
+        subviews.forEach(s => {
+          const el = document.getElementById(s.id);
+          if (el) el.style.display = (s.view === targetView) ? 'block' : 'none';
+        });
+        if (targetView === 'gallery' && typeof renderAtlasGallery === 'function') {
+          try { renderAtlasGallery(); } catch (_) {}
+        }
+      });
+    });
+
     // Matrix Routine Filter
     $('#matrixRoutineFilter')?.addEventListener('change', () => {
       renderBujoGrid();
@@ -5585,278 +5610,675 @@
     renderSpores();
   }
 
-  // 2. Render Top RPG Game HUD
-  function renderAtlasGameHud(atlasState, habits = []) {
-    const goldValEl = $('#atlasHudGoldVal');
-    const gold = atlasState?.currencies?.havenGold ?? atlasState?.wayfinder?.havenGold ?? 0;
-    if (goldValEl) goldValEl.textContent = gold;
 
-    const floorEl = $('#atlasHudFloorText');
-    const wfLevel = atlasState?.wayfinder?.level || 1;
-    if (floorEl) {
-      floorEl.textContent = wfLevel === 1 ? 'الملاذ الأول (Floor 1)' : `الملاذ (Floor ${wfLevel})`;
+  /* ==================================================================== *
+   * THE LIVING ATLAS V2: RETRO RPG AUDIO & GAME MODAL SYSTEMS
+   * ==================================================================== */
+
+  let _atlasAudioCtx = null;
+  function getAtlasAudioCtx() {
+    if (!_atlasAudioCtx && typeof window !== 'undefined') {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        _atlasAudioCtx = new AudioContextClass();
+      }
     }
+    return _atlasAudioCtx;
+  }
 
-    // Health/Vitality Calculation based on today's habit completion
-    const todayStr = getTodayISO();
-    const activeHabits = (habits || []).filter(h => !h.archived);
-    let completedCount = 0;
-    activeHabits.forEach(h => {
-      if (h.history && h.history[todayStr] && h.history[todayStr].completed) {
-        completedCount++;
+  function playAtlasSound(type) {
+    try {
+      const ctx = getAtlasAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') ctx.resume();
+      const now = ctx.currentTime;
+
+      if (type === 'strike') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.16);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'card' || type === 'draw') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.1);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } else if (type === 'gold' || type === 'coin') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(988, now);
+        osc.frequency.setValueAtTime(1318, now + 0.08);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (type === 'chest' || type === 'level_up') {
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.2, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.07 + 0.22);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.22);
+        });
+      }
+    } catch (_) {}
+  }
+
+  // Global Realm Subview Switching Function
+  function switchAtlasView(targetView) {
+    if (!targetView) return;
+    const subviews = [
+      { id: 'atlasSubViewMap', view: 'map' },
+      { id: 'atlasSubViewTrials', view: 'trials' },
+      { id: 'atlasSubViewSkills', view: 'skills' },
+      { id: 'atlasSubViewWorkshop', view: 'workshop' },
+      { id: 'atlasSubViewBazaar', view: 'bazaar' },
+      { id: 'atlasSubViewChronicles', view: 'chronicles' },
+      { id: 'atlasSubViewMiro', view: 'miro' },
+      { id: 'atlasSubViewGallery', view: 'gallery' },
+    ];
+
+    document.querySelectorAll('.atlas-subnav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.atlasView === targetView);
+    });
+
+    subviews.forEach(s => {
+      const el = document.getElementById(s.id);
+      if (el) {
+        el.style.display = (s.view === targetView) ? 'block' : 'none';
       }
     });
 
-    const totalCount = activeHabits.length || 1;
-    const completionPct = Math.round((completedCount / totalCount) * 100);
+    const pane = document.getElementById('pane-atlas');
+    if (pane) pane.scrollTop = 0;
 
-    const hpFillEl = $('#atlasHudHpFill');
-    const hpTextEl = $('#atlasHudHpText');
-    const hpVal = Math.max(20, Math.min(50, 20 + Math.round(completionPct * 0.3)));
-    if (hpFillEl) hpFillEl.style.width = `${(hpVal / 50) * 100}%`;
-    if (hpTextEl) hpTextEl.textContent = `${hpVal} / 50`;
+    // Trigger fresh rendering
+    if (targetView === 'gallery') {
+      try { renderAtlasGallery(); } catch (_) {}
+    } else if (targetView === 'trials') {
+      try { renderAtlasTacticalStage(window._lastAtlasState, state.habits); } catch (_) {}
+    }
 
-    const statHpEl = $('#atlasStatHp');
-    if (statHpEl) statHpEl.textContent = `${hpVal}/50`;
+    try { playAtlasSound('card'); } catch (_) {}
+  }
 
-    const heroLevelEl = $('#atlasHeroLevelTag');
-    if (heroLevelEl) heroLevelEl.textContent = `Lv. ${wfLevel}`;
+  // RPG 15-Slot Inventory Modal Items & Inspection
+  const ATLAS_INVENTORY_ITEMS = [
+    { id: 'inv_1', name: 'سيف الخطوة الأولى (Hero Blade)', icon: '🗡️', type: 'سلاح', stat: '+2 إرادة', desc: 'سيف صقيل من حديد الملاذ العتيق يمنح عزيمة الخطوات الأولى ودحر التردد.' },
+    { id: 'inv_2', name: 'درع الصمود الخشبي (Wooden Bulwark)', icon: '🛡️', type: 'درع', stat: '+3 حصانة', desc: 'منحوت من خشب غابات الهمس يصد رياح التردد والتكاسل ويحمي السلسلة.' },
+    { id: 'inv_3', name: 'عباءة الغابة والترحال (Wanderer Cloak)', icon: '🧥', type: 'رداء', stat: '+5% تجدد', desc: 'نسيج أخضر منيع يقي من تقلبات المزاج ويمنح تجدداً حيوياً مستمراً.' },
+    { id: 'inv_4', name: 'خاتم السكينة الذهبي (Ring of Serenity)', icon: '💍', type: 'خاتم', stat: '+10% ذهب', desc: 'خاتم مبارك يعزز الهدوء الداخلي ويضاعف ذهب الملاذ عند إتمام العادات.' },
+    { id: 'inv_5', name: 'حذاء المسير المستمر (Boots of Persistence)', icon: '👢', type: 'حذاء', stat: '+1 سرعة', desc: 'حذاء جلدي متين يعينك على استكمال المسير اليومي دون انقطاع.' },
+    { id: 'inv_6', name: 'قارورة إكسير النشاط (Elixir of Vitality)', icon: '🧪', type: 'جرعة', stat: '+15 HP', desc: 'جرعة أعشاب طبيعية تنعش البدن وتعيد شحن طاقة الحيوية والنشاط.' },
+    { id: 'inv_7', name: 'مخطوطة خرائط النسيج (Weave Scroll)', icon: '📜', type: 'أثر', stat: 'كشف الأسرار', desc: 'مخطوطة أثرية تدل على معالم الأقاليم والشظايا الخفية في الخريطة.' },
+    { id: 'inv_8', name: 'بلورة الطاقة المضيئة (Energy Shard)', icon: '💎', type: 'جوهرة', stat: '+1 نقطة تركيز', desc: 'جوهرة سماوية تشع بنور الانضباط تمنح نقطة تركيز إضافية في رقعة اليوم.' },
+    { id: 'inv_9', name: 'مفتاح خزائن الأطلس (Atlas Key)', icon: '🗝️', type: 'مفتاح', stat: 'فتح الصناديق', desc: 'مفتاح نحاسي عتيق يفتح الصناديق والمحاريب المغلقة في عالم الأطلس.' },
+    { id: 'inv_10', name: 'صرة ذهب الملاذ (Haven Gold Pouch)', icon: '💰', type: 'عملة', stat: 'مدخرات الملاذ', desc: 'تحفظ مدخراتك المكتسبة من إنجازاتك الصادقة لترميم مرافق الملاذ.' },
+    { id: 'inv_11', name: 'جمرة الموقد الأبدية (Hearth Ember)', icon: '🪵', type: 'أثر', stat: '+10% ثبات', desc: 'جمرة دافئة من موقد الملاذ الأول تبعث الأمل والألفة وتشجع على البداية.' },
+    { id: 'inv_12', name: 'فطر البصيرة الغابي (Insight Shroom)', icon: '🍄', type: 'عشب', stat: 'صفاء ذهني', desc: 'فطر نادر ينمو قرب أطلال الصرح يوقظ الانتباه الصافي والتركيز الهادئ.' },
+    { id: 'inv_13', name: 'تميمة حجر كيدو (Kedo Stone Amulet)', icon: '🪨', type: 'تميمة', stat: 'بركة الحجارة', desc: 'حجر مقدس ينبض بالحياة متصل بعفاريت الحجارة الـ 16 الحارسة للملاذ.' },
+    { id: 'inv_14', name: 'ريشة الصقر الملكي (Pip Feather)', icon: '🪶', type: 'تذكار', stat: 'شجاعة الإقدام', desc: 'هدية من الفارس الصغير بيب تمنح شجاعة الإقدام في اللحظات الحرجة.' },
+    { id: 'inv_15', name: 'قنديل النور الهادئ (Lantern of Tranquility)', icon: '🪔', type: 'قنديل', stat: 'طرد الشتات', desc: 'يبدد ظلمات القلق والشتات وينير دروب المساء الهادئة قبل النوم.' }
+  ];
 
-    const statWillEl = $('#atlasStatWill');
-    if (statWillEl) statWillEl.textContent = `${6 + wfLevel * 2} ATK`;
+  function initAtlasGameModals() {
+    // 1. Inventory Modal Wiring
+    const invModal = document.getElementById('atlasInventoryModal');
+    const invCloseBtn = document.getElementById('atlasInventoryCloseBtn');
+    const invDoneBtn = document.getElementById('atlasInventoryDoneBtn');
+    const invGrid = document.getElementById('atlasModalInventoryGrid');
+    const inspectTitle = document.getElementById('atlasInspectTitle');
+    const inspectDesc = document.getElementById('atlasInspectDesc');
 
-    const statShieldEl = $('#atlasStatShield');
-    if (statShieldEl) statShieldEl.textContent = `${completedCount * 3} Block`;
+    if (invCloseBtn && invModal) invCloseBtn.onclick = () => { invModal.hidden = true; };
+    if (invDoneBtn && invModal) invDoneBtn.onclick = () => { invModal.hidden = true; };
+
+    if (invGrid) {
+      invGrid.innerHTML = '';
+      ATLAS_INVENTORY_ITEMS.forEach((item, idx) => {
+        const slot = document.createElement('div');
+        slot.className = 'inv-slot-modal' + (idx === 0 ? ' selected' : '');
+        slot.innerHTML = `
+          <span class="slot-item-icon">${item.icon}</span>
+          <span class="slot-item-name">${item.name.split(' ')[0]}</span>
+          <span class="slot-item-stat">${item.stat}</span>
+        `;
+        slot.onclick = () => {
+          invGrid.querySelectorAll('.inv-slot-modal').forEach(s => s.classList.remove('selected'));
+          slot.classList.add('selected');
+          if (inspectTitle) inspectTitle.innerHTML = `${item.icon} <strong>${item.name}</strong> <span class="badge-type">[${item.type}]</span>`;
+          if (inspectDesc) inspectDesc.innerHTML = `<p>${item.desc}</p><div class="item-stat-row">⚡ الأثر الميكانيكي: <strong>${item.stat}</strong></div>`;
+          try { playAtlasSound('card'); } catch (_) {}
+        };
+        invGrid.appendChild(slot);
+      });
+    }
+
+    // 2. Treasure Chest Modal Wiring
+    const chestModal = document.getElementById('atlasTreasureChestModal');
+    const chestCloseBtn = document.getElementById('atlasChestCloseBtn');
+    const chestLeaveBtn = document.getElementById('atlasChestLeaveBtn');
+    const chestOpenBtn = document.getElementById('atlasChestOpenBtn');
+    const chestReveal = document.getElementById('atlasChestRewardReveal');
+
+    if (chestCloseBtn && chestModal) chestCloseBtn.onclick = () => { chestModal.hidden = true; };
+    if (chestLeaveBtn && chestModal) chestLeaveBtn.onclick = () => { chestModal.hidden = true; };
+
+    if (chestOpenBtn && chestModal) {
+      chestOpenBtn.onclick = () => {
+        chestOpenBtn.disabled = true;
+        chestOpenBtn.textContent = '✨ تم الفتح بنجاح!';
+        if (chestReveal) chestReveal.style.display = 'block';
+        try { playAtlasSound('chest'); } catch (_) {}
+
+        // Add 25 Haven Gold to HUD
+        const goldEl = document.getElementById('atlasHudGoldVal');
+        if (goldEl) {
+          const cur = parseInt(goldEl.textContent, 10) || 0;
+          goldEl.textContent = cur + 25;
+        }
+
+        // Add log entry
+        const logEntries = document.getElementById('atlasJourneyLogEntries');
+        if (logEntries) {
+          const entry = document.createElement('div');
+          entry.className = 'log-entry rew';
+          entry.innerHTML = '🎁 <strong>فتح كنز:</strong> نلت 25 ذهب ملاذ وبلورة طاقة نقية!';
+          logEntries.prepend(entry);
+        }
+
+        setTimeout(() => {
+          chestModal.hidden = true;
+          chestOpenBtn.disabled = false;
+          chestOpenBtn.textContent = '✨ فتح الصندوق (Open)';
+          if (chestReveal) chestReveal.style.display = 'none';
+        }, 2200);
+      };
+    }
+
+    // 3. Level Up Draft Modal Wiring
+    const levelModal = document.getElementById('atlasLevelUpModal');
+    const levelCloseBtn = document.getElementById('atlasLevelUpCloseBtn');
+    const levelSkipBtn = document.getElementById('atlasLevelUpSkipBtn');
+    const levelDraftGrid = document.getElementById('atlasLevelUpCardsDraft');
+
+    if (levelCloseBtn && levelModal) levelCloseBtn.onclick = () => { levelModal.hidden = true; };
+    if (levelSkipBtn && levelModal) levelSkipBtn.onclick = () => { levelModal.hidden = true; };
+
+    const draftOptions = [
+      { id: 'c_bash', name: 'ضربة السحق (Bash)', archetype: 'strike', cost: '2⚡', icon: '🔨', effect: 'إنجاز خطوتين متتاليتين مع +2 حصانة', rewards: '+20 XP | +8 ذهب' },
+      { id: 'c_pommel', name: 'طعنة الاستمرار (Pommel Strike)', archetype: 'strike', cost: '1⚡', icon: '🗡️', effect: 'إنجاز سريع وسحب بطاقة تركيز إضافية', rewards: '+15 XP | +5 ذهب' },
+      { id: 'c_shrug', name: 'درع التماسك (Shrug It Off)', archetype: 'defend', cost: '1⚡', icon: '🛡️', effect: 'كسب 8 حصانة درع وصرف أي شعور بالذنب', rewards: '+12 XP | +4 ذهب' }
+    ];
+
+    if (levelDraftGrid) {
+      levelDraftGrid.innerHTML = '';
+      draftOptions.forEach(opt => {
+        const dCard = document.createElement('div');
+        dCard.className = 'action-card draft-card';
+        dCard.innerHTML = `
+          <div class="card-wax-seal"></div>
+          <span class="card-energy-badge">${opt.cost}</span>
+          <span class="card-archetype-tag ${opt.archetype}">${opt.archetype}</span>
+          <div class="card-art-box"><span class="card-art-symbol">${opt.icon}</span></div>
+          <div class="card-body">
+            <div class="card-habit-title">${opt.name}</div>
+            <div class="card-habit-meta">${opt.effect}</div>
+          </div>
+          <div class="card-rewards-line"><span>${opt.rewards}</span></div>
+          <button type="button" class="btn-card-execute">✨ اختيار البطاقة</button>
+        `;
+        dCard.querySelector('.btn-card-execute').onclick = () => {
+          try { playAtlasSound('level_up'); } catch (_) {}
+          const logEntries = document.getElementById('atlasJourneyLogEntries');
+          if (logEntries) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry sys';
+            entry.innerHTML = `⭐ <strong>ارتقاء بالرتبة:</strong> ضممت ${opt.name} إلى يد أفعالك التكتيكية!`;
+            logEntries.prepend(entry);
+          }
+          levelModal.hidden = true;
+        };
+        levelDraftGrid.appendChild(dCard);
+      });
+    }
+  }
+
+  // 14-Button Utility Belt Wiring (Matching Image 7)
+  function initAtlasUtilityBelt() {
+    const invBtn = document.getElementById('atlasUtilInvBtn');
+    if (invBtn) invBtn.onclick = () => {
+      const modal = document.getElementById('atlasInventoryModal');
+      if (modal) modal.hidden = false;
+      try { playAtlasSound('card'); } catch (_) {}
+    };
+
+    const chestBtn = document.getElementById('atlasUtilChestBtn');
+    if (chestBtn) chestBtn.onclick = () => {
+      const modal = document.getElementById('atlasTreasureChestModal');
+      if (modal) modal.hidden = false;
+      try { playAtlasSound('card'); } catch (_) {}
+    };
+
+    const levelBtn = document.getElementById('atlasUtilLevelBtn');
+    if (levelBtn) levelBtn.onclick = () => {
+      const modal = document.getElementById('atlasLevelUpModal');
+      if (modal) modal.hidden = false;
+      try { playAtlasSound('card'); } catch (_) {}
+    };
+
+    const shopBtn = document.getElementById('atlasUtilShopBtn');
+    if (shopBtn) shopBtn.onclick = () => switchAtlasView('bazaar');
+
+    const mapBtn = document.getElementById('atlasUtilMapBtn');
+    if (mapBtn) mapBtn.onclick = () => switchAtlasView('map');
+
+    const combatBtn = document.getElementById('atlasUtilCombatBtn');
+    if (combatBtn) combatBtn.onclick = () => switchAtlasView('trials');
+
+    const tomeBtn = document.getElementById('atlasUtilTomeBtn');
+    if (tomeBtn) tomeBtn.onclick = () => switchAtlasView('chronicles');
+
+    const astrolabeBtn = document.getElementById('atlasUtilAstrolabeBtn');
+    if (astrolabeBtn) astrolabeBtn.onclick = () => switchAtlasView('skills');
+
+    const forgeBtn = document.getElementById('atlasUtilForgeBtn');
+    if (forgeBtn) forgeBtn.onclick = () => switchAtlasView('workshop');
+
+    const miroBtn = document.getElementById('atlasUtilMiroBtn');
+    if (miroBtn) miroBtn.onclick = () => switchAtlasView('miro');
+
+    const galleryBtn = document.getElementById('atlasUtilGalleryBtn');
+    if (galleryBtn) galleryBtn.onclick = () => switchAtlasView('gallery');
+  }
+
+  // 2. Render Top RPG Game HUD
+  function renderAtlasGameHud(atlasState, habits = []) {
+    try {
+      const goldValEl = $('#atlasHudGoldVal');
+      const gold = atlasState?.currencies?.havenGold ?? atlasState?.wayfinder?.havenGold ?? 0;
+      if (goldValEl) goldValEl.textContent = gold;
+
+      const floorEl = $('#atlasHudFloorText');
+      const wfLevel = atlasState?.wayfinder?.level || 1;
+      if (floorEl) {
+        floorEl.textContent = wfLevel === 1 ? 'الملاذ الأول (Floor 1)' : `الملاذ (Floor ${wfLevel})`;
+      }
+
+      const dToday = (typeof todayStr === 'function' ? todayStr() : formatLocalDate(new Date()));
+      const activeHabits = (habits || []).filter(h => !h.archived);
+      let completedCount = 0;
+      const todayLogs = state.logs?.[dToday]?.habits || {};
+      activeHabits.forEach(h => {
+        const log = todayLogs[h.id];
+        if (log && (log.status === 'done' || log.status === 'skip' || log.status === 'partial')) {
+          completedCount++;
+        }
+      });
+
+      const totalCount = activeHabits.length || 1;
+      const completionPct = Math.round((completedCount / totalCount) * 100);
+
+      const hpFillEl = $('#atlasHudHpFill');
+      const hpTextEl = $('#atlasHudHpText');
+      const hpVal = Math.max(20, Math.min(50, 20 + Math.round(completionPct * 0.3)));
+      if (hpFillEl) hpFillEl.style.width = `${(hpVal / 50) * 100}%`;
+      if (hpTextEl) hpTextEl.textContent = `${hpVal} / 50`;
+
+      const statHpEl = $('#atlasStatHp');
+      if (statHpEl) statHpEl.textContent = `${hpVal}/50`;
+
+      const heroLevelEl = $('#atlasHeroLevelTag');
+      if (heroLevelEl) heroLevelEl.textContent = `Lv. ${wfLevel}`;
+
+      const statWillEl = $('#atlasStatWill');
+      if (statWillEl) statWillEl.textContent = `${6 + wfLevel * 2} ATK`;
+
+      const statShieldEl = $('#atlasStatShield');
+      if (statShieldEl) statShieldEl.textContent = `${completedCount * 3} Block`;
+    } catch (err) {
+      console.warn('[Atlas] Error in renderAtlasGameHud:', err);
+    }
   }
 
   // 3. Render Tactical Action Cards Deck & Journey Route
   function renderAtlasTacticalStage(atlasState, habits = []) {
-    const deckGrid = $('#atlasActionCardsGrid');
-    const counterBadge = $('#atlasCardsCounter');
-    const logEntries = $('#atlasJourneyLogEntries');
-    if (!deckGrid) return;
+    try {
+      const deckGrid = $('#atlasActionCardsGrid');
+      const counterBadge = $('#atlasCardsCounter');
+      const logEntries = $('#atlasJourneyLogEntries');
+      if (!deckGrid) return;
 
-    deckGrid.innerHTML = '';
-    const todayStr = getTodayISO();
-    const activeHabits = (habits || []).filter(h => !h.archived);
+      deckGrid.innerHTML = '';
+      const dToday = (typeof todayStr === 'function' ? todayStr() : formatLocalDate(new Date()));
+      const activeHabits = (habits || []).filter(h => !h.archived);
+      const todayLogs = state.logs?.[dToday]?.habits || {};
 
-    // Determine pending habits for today
-    const pendingHabits = activeHabits.filter(h => {
-      const rec = h.history && h.history[todayStr];
-      return !(rec && rec.completed);
-    });
-
-    if (counterBadge) {
-      counterBadge.textContent = `${pendingHabits.length} بطاقة نشطة اليوم`;
-    }
-
-    if (pendingHabits.length === 0) {
-      deckGrid.innerHTML = `
-        <div class="action-cards-empty">
-          <div class="empty-icon">🏆</div>
-          <div class="empty-title">تم تطهير رقعة اليوم بالكامل!</div>
-          <div class="empty-sub">الملاذ ينعم بالأمان والسكينة؛ أنجزت جميع عاداتك وأضاءت النجوم دروب الرحلة.</div>
-        </div>
-      `;
-    } else {
-      pendingHabits.forEach((habit, idx) => {
-        const card = document.createElement('div');
-        card.className = 'action-card';
-
-        // Categorize habit archetype
-        let archetype = 'strike';
-        let archetypeName = '⚔️ ضربة إرادة (Strike)';
-        let cardIcon = '⚔️';
-        const cat = (habit.category || habit.routine || '').toLowerCase();
-        if (cat.includes('health') || cat.includes('صحة') || cat.includes('رياضة')) {
-          archetype = 'nourish';
-          archetypeName = '🌿 غذاء وحيوية (Nourish)';
-          cardIcon = '🌱';
-        } else if (cat.includes('focus') || cat.includes('deep') || cat.includes('عمل') || cat.includes('تركيز')) {
-          archetype = 'channel';
-          archetypeName = '✨ تركيز عميق (Channel)';
-          cardIcon = '⚡';
-        } else if (cat.includes('evening') || cat.includes('مساء') || cat.includes('نوم') || cat.includes('شكر')) {
-          archetype = 'defend';
-          archetypeName = '🛡️ حماية وثبات (Defend)';
-          cardIcon = '🛡️';
-        }
-
-        card.innerHTML = `
-          <span class="card-energy-badge" title="طاقة التفعيل">1⚡</span>
-          <span class="card-archetype-tag ${archetype}">${archetypeName}</span>
-          <div class="card-art-box">${cardIcon}</div>
-          <div class="card-body">
-            <div class="card-habit-title">${habit.title || 'عادة بلا عنوان'}</div>
-            <div class="card-habit-meta">${habit.routine ? `روتين: ${habit.routine}` : 'عادة يومية'}</div>
-          </div>
-          <div class="card-rewards-line">
-            <span>🪙 +5 ذهب</span>
-            <span>✨ +15 XP</span>
-            <span>🌿 +1 تتابع</span>
-          </div>
-          <button type="button" class="btn-card-execute" data-habit-id="${habit.id}">
-            ⚡ تنفيذ الفعل (Execute)
-          </button>
-        `;
-
-        const execBtn = card.querySelector('.btn-card-execute');
-        if (execBtn) {
-          execBtn.onclick = async (e) => {
-            e.stopPropagation();
-            execBtn.disabled = true;
-            execBtn.textContent = '⏳ جاري التنفيذ...';
-
-            // Complete habit
-            await toggleHabitDay(habit.id, todayStr);
-
-            // Append to journey log
-            if (logEntries) {
-              const entry = document.createElement('div');
-              entry.className = 'log-entry action';
-              entry.textContent = `⚔️ أنجزت "${habit.title}"! +15 خبرة، +5 ذهب الملاذ.`;
-              logEntries.appendChild(entry);
-              logEntries.scrollTop = logEntries.scrollHeight;
-            }
-
-            // Animate card victory
-            card.style.transform = 'scale(0.92) rotate(-3deg)';
-            card.style.opacity = '0';
-            setTimeout(() => {
-              renderAtlasPane();
-            }, 300);
-          };
-        }
-
-        deckGrid.appendChild(card);
+      // Filter pending habits for today
+      const pendingHabits = activeHabits.filter(h => {
+        const log = todayLogs[h.id];
+        return !(log && (log.status === 'done' || log.status === 'skip'));
       });
-    }
 
-    // Update Journey Path Track Nodes
-    const completedCount = activeHabits.length - pendingHabits.length;
-    const progressPct = activeHabits.length ? (completedCount / activeHabits.length) : 0;
-    const pathProgTag = $('#atlasPathProgressTag');
-    if (pathProgTag) {
-      pathProgTag.textContent = `${completedCount} / ${activeHabits.length} محطات منجزة`;
-    }
-
-    const nodes = document.querySelectorAll('.journey-node');
-    const connectors = document.querySelectorAll('.track-connector');
-    nodes.forEach((node, idx) => {
-      const stepReq = (idx + 1) / nodes.length;
-      if (progressPct >= stepReq) {
-        node.classList.add('completed');
-        node.classList.remove('active');
-      } else if (progressPct >= (idx / nodes.length)) {
-        node.classList.add('active');
-        node.classList.remove('completed');
-      } else {
-        node.classList.remove('completed', 'active');
+      if (counterBadge) {
+        counterBadge.textContent = `${pendingHabits.length} بطاقة نشطة اليوم`;
       }
-    });
 
-    connectors.forEach((conn, idx) => {
-      const req = (idx + 1) / connectors.length;
-      if (progressPct >= req) {
-        conn.classList.add('filled');
+      if (pendingHabits.length === 0) {
+        deckGrid.innerHTML = `
+          <div class="action-cards-empty">
+            <div class="empty-icon">🏆</div>
+            <div class="empty-title">تم تطهير رقعة اليوم بالكامل!</div>
+            <div class="empty-sub">الملاذ ينعم بالأمان والسكينة؛ أنجزت جميع عاداتك وأضاءت النجوم دروب الرحلة.</div>
+          </div>
+        `;
       } else {
-        conn.classList.remove('filled');
+        pendingHabits.forEach((habit, idx) => {
+          const card = document.createElement('div');
+          card.className = 'action-card';
+
+          let archetype = 'strike';
+          let archetypeName = '⚔️ ضربة إرادة (Strike)';
+          let cardIcon = '⚔️';
+          let cardDesc = 'توجيه ضربة حاسمة للتردد والتسويف';
+          const cat = (habit.category || habit.routine || '').toLowerCase();
+          if (cat.includes('health') || cat.includes('صحة') || cat.includes('رياضة') || cat.includes('طعام')) {
+            archetype = 'nourish';
+            archetypeName = '🌿 غذاء وحيوية (Nourish)';
+            cardIcon = '🌱';
+            cardDesc = 'تجديد طاقة البدن والسكينة الحيوية';
+          } else if (cat.includes('focus') || cat.includes('deep') || cat.includes('عمل') || cat.includes('تركيز') || cat.includes('برمجة')) {
+            archetype = 'channel';
+            archetypeName = '✨ تركيز عميق (Channel)';
+            cardIcon = '⚡';
+            cardDesc = 'استحضار الحضور الذهني وصقل المهارة';
+          } else if (cat.includes('evening') || cat.includes('مساء') || cat.includes('نوم') || cat.includes('شكر')) {
+            archetype = 'defend';
+            archetypeName = '🛡️ حماية وثبات (Defend)';
+            cardIcon = '🛡️';
+            cardDesc = 'تحصين مكاسب اليوم والاسترخاء الهادئ';
+          }
+
+          card.innerHTML = `
+            <div class="card-wax-seal"></div>
+            <span class="card-energy-badge" title="طاقة التفعيل">1⚡</span>
+            <span class="card-archetype-tag ${archetype}">${archetypeName}</span>
+            <div class="card-art-box">
+              <span class="card-art-symbol">${cardIcon}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-habit-title">${habit.title || 'عادة بلا عنوان'}</div>
+              <div class="card-habit-meta">${cardDesc}</div>
+            </div>
+            <div class="card-rewards-line">
+              <span>🪙 +5 ذهب</span>
+              <span>✨ +15 XP</span>
+              <span>🌿 +1 تتابع</span>
+            </div>
+            <button type="button" class="btn-card-execute" data-habit-id="${habit.id}">
+              ⚡ تنفيذ الفعل (Execute)
+            </button>
+          `;
+
+          const execBtn = card.querySelector('.btn-card-execute');
+          if (execBtn) {
+            execBtn.onclick = async (e) => {
+              e.stopPropagation();
+              execBtn.disabled = true;
+              execBtn.textContent = '⏳ جاري الإنجاز...';
+
+              if (window.widgets?.habits?.saveStatus) {
+                try {
+                  await window.widgets.habits.saveStatus({
+                    dateStr: dToday,
+                    habitId: habit.id,
+                    status: 'done',
+                    value: null,
+                  });
+                } catch (err) {
+                  console.warn('[Atlas] Failed to save status via IPC:', err);
+                }
+              }
+
+              if (!state.logs[dToday]) state.logs[dToday] = { habits: {} };
+              if (!state.logs[dToday].habits) state.logs[dToday].habits = {};
+              state.logs[dToday].habits[habit.id] = { status: 'done', value: null };
+
+              try { if (typeof playDashboardChime === 'function') playDashboardChime(); } catch (_) {}
+
+              if (logEntries) {
+                const entry = document.createElement('div');
+                entry.className = 'log-entry action';
+                entry.textContent = `⚔️ ضربة إرادة حاسمة! أنجزت "${habit.title}"! +15 خبرة، +5 ذهب الملاذ.`;
+                logEntries.appendChild(entry);
+                logEntries.scrollTop = logEntries.scrollHeight;
+              }
+
+              card.style.transform = 'translateY(-20px) scale(0.9) rotate(-4deg)';
+              card.style.opacity = '0';
+              setTimeout(() => {
+                renderAtlasPane();
+              }, 250);
+            };
+          }
+
+          deckGrid.appendChild(card);
+        });
       }
-    });
+
+      // Update Journey Route Path Nodes
+      const completedCount = activeHabits.length - pendingHabits.length;
+      const progressPct = activeHabits.length ? (completedCount / activeHabits.length) : 0;
+      const pathProgTag = $('#atlasPathProgressTag');
+      if (pathProgTag) {
+        pathProgTag.textContent = `${completedCount} / ${activeHabits.length} محطات منجزة`;
+      }
+
+      const nodes = document.querySelectorAll('.journey-node');
+      const connectors = document.querySelectorAll('.track-connector');
+      nodes.forEach((node, idx) => {
+        const stepReq = (idx + 1) / nodes.length;
+        if (progressPct >= stepReq) {
+          node.classList.add('completed');
+          node.classList.remove('active');
+        } else if (progressPct >= (idx / nodes.length)) {
+          node.classList.add('active');
+          node.classList.remove('completed');
+        } else {
+          node.classList.remove('completed', 'active');
+        }
+      });
+
+      connectors.forEach((conn, idx) => {
+        const req = (idx + 1) / connectors.length;
+        if (progressPct >= req) {
+          conn.classList.add('filled');
+        } else {
+          conn.classList.remove('filled');
+        }
+      });
+    } catch (err) {
+      console.warn('[Atlas] Error in renderAtlasTacticalStage:', err);
+    }
   }
 
   // 4. Companions & Mentors Dialogues
   function initAtlasCompanions(wf = {}, isEn = false) {
-    // Sir Pip the Bird Knight (Artwork 29)
-    const pipEl = $('#atlasCompanionSirPip');
-    const pipBubble = $('#pipDialogueBubble');
-    if (pipEl && pipBubble) {
-      pipEl.onclick = () => {
-        const quotesAr = [
-          `"ضربة واحدة صادقة كفيلة بدحر أكبر تردد يا ${wf.name || 'بطل'}!"`,
-          `"سيفي وسيفك واحد في ساحة الثبات.. لا تستصغر خطوتك أبداً!"`,
-          `"الشجاعة ليست غياب الخوف، بل التقدم خطوة رغم التردد!"`,
-          `"تاج العزيمة لا يُمنح، بل يُصقل بالاستمرار اليومي!"`
-        ];
-        const quotesEn = [
-          `"A single true strike fells the tallest hesitation, ${wf.name || 'Hero'}!"`,
-          `"My blade stands with yours in the arena of grit!"`,
-          `"Courage is taking the step despite the doubt!"`
-        ];
-        const list = isEn ? quotesEn : quotesAr;
-        pipBubble.textContent = list[Math.floor(Math.random() * list.length)];
-        pipBubble.style.display = 'block';
-        clearTimeout(pipEl._timer);
-        pipEl._timer = setTimeout(() => { pipBubble.style.display = 'none'; }, 3800);
-      };
-    }
+    try {
+      // Sir Pip the Brave Bird Knight (Artwork 29)
+      const pipEl = $('#atlasCompanionSirPip');
+      const pipBubble = $('#pipDialogueBubble');
+      if (pipEl && pipBubble) {
+        pipEl.onclick = () => {
+          const quotesAr = [
+            `"سيفي الصخري وسيف إرادتك واحد.. اضرب ضربتك الأولى الآن يا ${wf.name || 'بطل'}!"`,
+            `"لا يهم صغر حجم الخطوة، المهم أنها نحو الأمام ولن نتراجع!"`,
+            `"الشجاعة الحقيقية تبدأ عندما تقول للتردد: أنا أتقدم رغم الخوف!"`,
+            `"تاج الثبات لا يُهدى في الملاذ، بل يُصنع بالصمود اليومي!"`
+          ];
+          const quotesEn = [
+            `"My greatsword strikes with your will, ${wf.name || 'Hero'}!"`,
+            `"No step is too small; keep marching forward!"`,
+            `"Courage begins the moment you defy hesitation!"`
+          ];
+          const list = isEn ? quotesEn : quotesAr;
+          pipBubble.textContent = list[Math.floor(Math.random() * list.length)];
+          pipBubble.style.display = 'block';
+          pipEl.classList.remove('action-bounce');
+          void pipEl.offsetWidth;
+          pipEl.classList.add('action-bounce');
+          clearTimeout(pipEl._timer);
+          pipEl._timer = setTimeout(() => { pipBubble.style.display = 'none'; }, 4000);
+        };
+      }
 
-    // Woodland Sage Toad (Artwork 21)
-    const toadEl = $('#atlasCompanionSageToad');
-    const toadBubble = $('#toadDialogueBubble');
-    if (toadEl && toadBubble) {
-      toadEl.onclick = () => {
-        const quotesAr = [
-          `"الهدوء جذر القوة، والمداومة تصنع الجبال الشامخة يا سالك الدرب."`,
-          `"لا تتعجل نضج الثمار؛ كل عادة بذرة تسقيها بالصبر."`,
-          `"خفف حملك وابدأ بما تيسر اليوم.. القليل الدائم يفيض بالبركة."`,
-          `"حكماء النسيج لم يولدوا أقوياء، بل ساروا بهوادة حتى بلغوا."`
-        ];
-        const quotesEn = [
-          `"Calmness is the root of strength; consistency shapes mountains."`,
-          `"Do not rush the fruit; each habit is a seed tended by patience."`,
-          `"Lighten your load and take what is easy today."`
-        ];
-        const list = isEn ? quotesEn : quotesAr;
-        toadBubble.textContent = list[Math.floor(Math.random() * list.length)];
-        toadBubble.style.display = 'block';
-        clearTimeout(toadEl._timer);
-        toadEl._timer = setTimeout(() => { toadBubble.style.display = 'none'; }, 3800);
-      };
-    }
+      // Woodland Sage Toad (Artwork 21)
+      const toadEl = $('#atlasCompanionSageToad');
+      const toadBubble = $('#toadDialogueBubble');
+      if (toadEl && toadBubble) {
+        toadEl.onclick = () => {
+          const quotesAr = [
+            `"الهدوء جذر القوة، والمداومة تصنع الجبال الشامخة يا سالك الدرب."`,
+            `"لا تتعجل نضج الثمار؛ كل عادة بذرة نسقيها بالصبر والأناة."`,
+            `"خفف حملك وابدأ بما تيسر اليوم.. القليل الدائم يفيض بالبركة."`,
+            `"النهر يجري بقطراته، وعالم الأطلس يزدهر بصباحك الصادق."`
+          ];
+          const quotesEn = [
+            `"Calmness is the root of strength; consistency shapes mountains."`,
+            `"Do not rush the fruit; each habit is a seed tended by patience."`,
+            `"Lighten your load and take what is easy today."`
+          ];
+          const list = isEn ? quotesEn : quotesAr;
+          toadBubble.textContent = list[Math.floor(Math.random() * list.length)];
+          toadBubble.style.display = 'block';
+          toadEl.classList.remove('action-bounce');
+          void toadEl.offsetWidth;
+          toadEl.classList.add('action-bounce');
+          clearTimeout(toadEl._timer);
+          toadEl._timer = setTimeout(() => { toadBubble.style.display = 'none'; }, 4000);
+        };
+      }
 
-    // Wayfinder Avatar Emote Bubble
-    const wfBox = $('#atlasWayfinderAvatarBox');
-    const emoteBubble = $('#wayfinderEmoteBubble');
-    if (wfBox && emoteBubble) {
-      wfBox.onclick = () => {
-        wfBox.classList.remove('cheer');
-        void wfBox.offsetWidth;
-        wfBox.classList.add('cheer');
+      // Haven Fellow Pilgrims Campfire Gathering (Artwork 33)
+      const pilgrimsEl = $('#atlasPilgrimsCamp');
+      const pilgrimsBubble = $('#pilgrimsDialogueBubble');
+      if (pilgrimsEl && pilgrimsBubble) {
+        pilgrimsEl.onclick = () => {
+          const travelerQuotes = [
+            'الراصد الفلكي: "نجوم الملاذ اصطفت اليوم لتبشرك بانفراجة في مسار التركيز."',
+            'عشاب الغابة: "جمعت لك أوراق السكينة من أطلال الملاذ.. تنفس بعمق وابدأ خطوتك."',
+            'رحالة الجسور الحجرية: "عبرت مئات الوديان، ولم أجد أثبت من خطوة يومية هادئة."',
+            'حارسة الموقد: "شعلة الملاذ لا تنطفئ طالما أنك تعود إليها كل مساء بسلام."'
+          ];
+          pilgrimsBubble.textContent = travelerQuotes[Math.floor(Math.random() * travelerQuotes.length)];
+          pilgrimsBubble.style.display = 'block';
+          clearTimeout(pilgrimsEl._timer);
+          pilgrimsEl._timer = setTimeout(() => { pilgrimsBubble.style.display = 'none'; }, 4200);
+        };
+      }
 
-        const quotesAr = [
-          `"مع كل خطوة صادقة، ينير الأطلس وتتراجع العتمة!"`,
-          `"الملاذ يزدهر بصبرك واستمرارك يا ${wf.name || 'مستكشف'}!"`,
-          `"خطوة صغيرة اليوم تصنع مجداً كبيراً غداً!"`,
-          `"المستكشف مستعد دائماً، ولا مكان لليأس في ملاذنا!"`,
-          `"الاستمرار الهادئ يفكك أكبر العقبات!"`
-        ];
-        const quotesEn = [
-          `"With every true step, the Weave lights up!"`,
-          `"The Haven blossoms with your patience and grit, ${wf.name || 'Wayfinder'}!"`,
-          `"A small step today builds a great sanctuary tomorrow!"`,
-          `"The Wayfinder is always ready; despair has no home here!"`
-        ];
-        const list = isEn ? quotesEn : quotesAr;
-        emoteBubble.textContent = list[Math.floor(Math.random() * list.length)];
-        emoteBubble.style.display = 'block';
-        clearTimeout(wfBox._emoteTimer);
-        wfBox._emoteTimer = setTimeout(() => { emoteBubble.style.display = 'none'; }, 4000);
-      };
+      // Wayfinder Avatar Emote Bubble
+      const wfBox = $('#atlasWayfinderAvatarBox');
+      const emoteBubble = $('#wayfinderEmoteBubble');
+      if (wfBox && emoteBubble) {
+        wfBox.onclick = () => {
+          wfBox.classList.remove('cheer');
+          void wfBox.offsetWidth;
+          wfBox.classList.add('cheer');
+
+          const quotesAr = [
+            `"مع كل خطوة صادقة، ينير الأطلس وتتراجع العتمة!"`,
+            `"الملاذ يزدهر بصبرك واستمرارك يا ${wf.name || 'مستكشف'}!"`,
+            `"خطوة صغيرة اليوم تصنع مجداً كبيراً غداً!"`,
+            `"المستكشف مستعد دائماً، ولا مكان لليأس في ملاذنا!"`,
+            `"الاستمرار الهادئ يفكك أكبر العقبات!"`
+          ];
+          const quotesEn = [
+            `"With every true step, the Weave lights up!"`,
+            `"The Haven blossoms with your patience and grit, ${wf.name || 'Wayfinder'}!"`,
+            `"A small step today builds a great sanctuary tomorrow!"`,
+            `"The Wayfinder is always ready; despair has no home here!"`
+          ];
+          const list = isEn ? quotesEn : quotesAr;
+          emoteBubble.textContent = list[Math.floor(Math.random() * list.length)];
+          emoteBubble.style.display = 'block';
+          clearTimeout(wfBox._emoteTimer);
+          wfBox._emoteTimer = setTimeout(() => { emoteBubble.style.display = 'none'; }, 4000);
+        };
+      }
+    } catch (err) {
+      console.warn('[Atlas] Error in initAtlasCompanions:', err);
     }
   }
 
-  // 5. Cylindrical Territory Map Scrolls Interactivity
+  // 5. Cylindrical Territory Map Scrolls Interactivity (Artwork 22)
   function initAtlasTerritoryScrolls(isEn = false) {
-    const scrolls = document.querySelectorAll('.cylindrical-scroll');
-    scrolls.forEach(scroll => {
-      scroll.onclick = () => {
-        scrolls.forEach(s => s.classList.remove('active'));
-        scroll.classList.add('active');
-        const territory = scroll.dataset.territory;
-        console.log(`[Atlas] Switched to territory scroll: ${territory}`);
+    try {
+      const scrolls = document.querySelectorAll('.cylindrical-scroll');
+      const dioramaTitle = $('#atlasDioramaTitle');
+      const dioramaImg = $('#atlasDioramaImg');
+      const dioramaDesc = $('#atlasDioramaDesc');
+
+      const territoryData = {
+        haven: {
+          title: 'أطلال الملاذ الأول &bull; The Verdant Haven',
+          img: '../assets/brand/living-atlas/24_isometric_floating_land_dioramas.jpg',
+          desc: 'منصة إيزومترية عائمة تضم معالم الملاذ والمدرجات الحجرية العتيقة المحمية بدرع النور.'
+        },
+        whispering_woods: {
+          title: 'غابات الهمس والينابيع &bull; Whispering Woods',
+          img: '../assets/brand/living-atlas/04_storybook_map_forest_runes.jpg',
+          desc: 'مسارات الغابة العتيقة الممهدة بالأحجار الساحرة وينابيع الصفاء الذهني.'
+        },
+        ironfrost_peaks: {
+          title: 'قمم الصقيع ودروب العزيمة &bull; Ironfrost Peaks',
+          img: '../assets/brand/living-atlas/03_the_crossroads_stone_bridges.jpg',
+          desc: 'مسارات الصخر والجسور المعلقة؛ تتطلب تثبيت العادات ومضاعفة درع الصمود.'
+        },
+        sunken_spires: {
+          title: 'الأبراج الغارقة وأفق النجوم &bull; Sunken Spires',
+          img: '../assets/brand/living-atlas/08_world_tree_radiant_city.jpg',
+          desc: 'صروح النور الكبرى وأفق شجرة العالم الشامخة حيث الاستقرار التلقائي التام.'
+        }
       };
-    });
+
+      scrolls.forEach(scroll => {
+        scroll.onclick = () => {
+          scrolls.forEach(s => s.classList.remove('active'));
+          scroll.classList.add('active');
+          const terr = scroll.dataset.territory;
+          if (territoryData[terr]) {
+            if (dioramaTitle) dioramaTitle.innerHTML = territoryData[terr].title;
+            if (dioramaImg) dioramaImg.src = territoryData[terr].img;
+            if (dioramaDesc) dioramaDesc.textContent = territoryData[terr].desc;
+          }
+        };
+      });
+    } catch (err) {
+      console.warn('[Atlas] Error in initAtlasTerritoryScrolls:', err);
+    }
   }
 
   // 6. Pixel Grimoire / Open Book UI Rendering
@@ -5867,39 +6289,51 @@
     }
   }
 
-  // 7. Living Stone Golems (Kedo Spirits) in Sanctuary
+  // 7. Living Stone Golems (Kedo Spirits) in Sanctuary (Artwork 32)
   function renderAtlasGolems(isEn = false) {
-    const relicsGrid = $('#atlasSanctuaryRelicsGrid');
-    if (!relicsGrid) return;
+    try {
+      const relicsGrid = $('#atlasSanctuaryRelicsGrid');
+      if (!relicsGrid) return;
+      if (relicsGrid.querySelector('.kedo-golem-spirit')) return;
 
-    // Check if golems already rendered
-    if (relicsGrid.querySelector('.kedo-golem-spirit')) return;
+      const golemNames = [
+        'حارس النور الرخامي', 'عفريت الطحلب الوادع', 'صخرة السكينة الكبرى', 'بلورة الغابة الخضراء',
+        'حارس موقد الملاذ', 'روح النبع الرقراق', 'صخرة العزيمة العتيقة', 'كائن الأغصان المتسلقة',
+        'روح البوابة الحجرية', 'حارس الدروب الترابية', 'بلورة الصفاء الذهني', 'عفريت الأوراق الذهبية',
+        'صانع الجسور الصخرية', 'حارس الآثار الخاملة', 'روح النسيم العابر', 'عملاق الملاذ النائم'
+      ];
 
-    const golemNames = [
-      'حارس النور الرخامي', 'عفريت الطحلب الوادع', 'صخرة السكينة الكبرى', 'بلورة الغابة الخضراء',
-      'حارس موقد الملاذ', 'روح النبع الرقراق', 'صخرة العزيمة العتيقة', 'كائن الأغصان المتسلقة',
-      'روح البوابة الحجرية', 'حارس الدروب الترابية', 'بلورة الصفاء الذهني', 'عفريت الأوراق الذهبية',
-      'صانع الجسور الصخرية', 'حارس الآثار الخاملة', 'روح النسيم العابر', 'عملاق الملاذ النائم'
-    ];
+      const golemIcons = ['🗿', '🪨', '🌿', '💎', '🏺', '🪴', '🔮', '✨', '🍃', '🪵', '🕯️', '🛡️', '⚔️', '🧭', '📜', '👑'];
 
-    const golemIcons = ['🗿', '🪨', '🌿', '💎', '🏺', '🪴', '🔮', '✨', '🍃', '🪵', '🕯️', '🛡️', '⚔️', '🧭', '📜', '👑'];
+      golemNames.forEach((name, i) => {
+        const golem = document.createElement('div');
+        golem.className = 'kedo-golem-spirit';
+        golem.innerHTML = `
+          <div class="golem-avatar-frame">
+            <img class="golem-art-thumb" src="../assets/brand/living-atlas/32_living_stone_golems_kedo_spirits.jpg" alt="${name}" loading="lazy">
+            <span class="golem-element-badge">${golemIcons[i % golemIcons.length]}</span>
+          </div>
+          <span class="kedo-golem-name">${name}</span>
+          <span class="kedo-golem-status">🌱 ${i < 4 ? 'مستيقظ وحارس الملاذ' : 'ساكن يتأمل النسيج'}</span>
+          <div class="golem-whisper" style="display: none;">"أحرس ثباتك يا مستكشف الدرب.. استمرارك الصادق يوقظ حجارة الملاذ."</div>
+        `;
 
-    golemNames.forEach((name, i) => {
-      const golem = document.createElement('div');
-      golem.className = 'kedo-golem-spirit';
-      golem.innerHTML = `
-        <span class="kedo-golem-sprite">${golemIcons[i % golemIcons.length]}</span>
-        <span class="kedo-golem-name">${name}</span>
-        <span class="kedo-golem-status">🌱 ${i < 4 ? 'مستيقظ وحارس' : 'ساكن يتأمل'}</span>
-      `;
+        golem.onclick = () => {
+          golem.classList.remove('golem-rumble');
+          void golem.offsetWidth;
+          golem.classList.add('golem-rumble');
+          const whisper = golem.querySelector('.golem-whisper');
+          if (whisper) {
+            whisper.style.display = 'block';
+            setTimeout(() => { whisper.style.display = 'none'; }, 3200);
+          }
+        };
 
-      golem.onclick = () => {
-        golem.style.transform = 'scale(1.2) rotate(4deg)';
-        setTimeout(() => { golem.style.transform = ''; }, 250);
-      };
-
-      relicsGrid.appendChild(golem);
-    });
+        relicsGrid.appendChild(golem);
+      });
+    } catch (err) {
+      console.warn('[Atlas] Error in renderAtlasGolems:', err);
+    }
   }
 
   // 8. The Official 34-Artwork Reference Gallery
@@ -6191,7 +6625,7 @@
       card.className = 'atlas-gallery-item';
       card.innerHTML = `
         <div class="gallery-thumb-wrap">
-          <img class="gallery-thumb-img" src="../../assets/brand/living-atlas/${item.file}" alt="${item.titleAr}" loading="lazy">
+          <img class="gallery-thumb-img" src="../assets/brand/living-atlas/${item.file}" alt="${item.titleAr}" loading="lazy">
           <span class="gallery-num-badge">#${item.num}</span>
         </div>
         <div class="gallery-meta">
@@ -6208,7 +6642,7 @@
         const title = document.getElementById('atlasLightboxTitle');
         const desc = document.getElementById('atlasLightboxDesc');
         if (modal && img) {
-          img.src = `../../assets/brand/living-atlas/${item.file}`;
+          img.src = `../assets/brand/living-atlas/${item.file}`;
           if (title) title.textContent = `[${item.num}] ${item.titleAr}`;
           if (desc) desc.innerHTML = `<strong>${item.tag}</strong><br>${item.desc}`;
           modal.hidden = false;
@@ -6250,14 +6684,17 @@
     const wf = atlasState.wayfinder || {};
 
     // V2: Render Game HUD, Tactical Deck, Companions, Scrolls & Gallery
-    initAtlasSporeCanvas();
-    renderAtlasGameHud(atlasState, state.habits);
-    renderAtlasTacticalStage(atlasState, state.habits);
-    initAtlasCompanions(wf, isEn);
-    initAtlasTerritoryScrolls(isEn);
-    renderAtlasGrimoire(atlasState, isEn);
-    renderAtlasGolems(isEn);
-    renderAtlasGallery();
+    window._lastAtlasState = atlasState;
+    try { initAtlasUtilityBelt(); } catch (e) { console.warn(e); }
+    try { initAtlasGameModals(); } catch (e) { console.warn(e); }
+    try { initAtlasSporeCanvas(); } catch (e) { console.warn(e); }
+    try { renderAtlasGameHud(atlasState, state.habits); } catch (e) { console.warn(e); }
+    try { renderAtlasTacticalStage(atlasState, state.habits); } catch (e) { console.warn(e); }
+    try { initAtlasCompanions(wf, isEn); } catch (e) { console.warn(e); }
+    try { initAtlasTerritoryScrolls(isEn); } catch (e) { console.warn(e); }
+    try { renderAtlasGrimoire(atlasState, isEn); } catch (e) { console.warn(e); }
+    try { renderAtlasGolems(isEn); } catch (e) { console.warn(e); }
+    try { renderAtlasGallery(); } catch (e) { console.warn(e); }
 
     const refreshDeckBtn = $('#atlasRefreshDeckBtn');
     if (refreshDeckBtn) {
@@ -6539,6 +6976,64 @@
         });
       };
     });
+
+    // Guarantee rich subviews fallbacks if backend state is initializing
+    if (!atlasState.astrolabe) {
+      atlasState.astrolabe = {
+        unlockedCount: 2,
+        totalCount: 5,
+        skills: [
+          { id: 'sk_vit', icon: '🌱', titleAr: 'يقظة الفجر الحيوية', titleEn: 'Dawn Awakening', isUnlocked: true, requirement: { labelAr: 'إنجاز عادة بدنية' }, mechanicalEffectAr: '+10% سرعة تجدد الحيوية' },
+          { id: 'sk_wis', icon: '📜', titleAr: 'بصيرة التدبر والتأمل', titleEn: 'Insight Contemplation', isUnlocked: true, requirement: { labelAr: 'إنجاز ورد يومي' }, mechanicalEffectAr: '+15% اكتساب ذهب الملاذ' },
+          { id: 'sk_ser', icon: '✨', titleAr: 'سكينة المساء الهادئ', titleEn: 'Evening Serenity', isUnlocked: false, requirement: { labelAr: 'جلسة هدوء مسائية' }, mechanicalEffectAr: 'حماية السلاسل من الانقطاع' },
+          { id: 'sk_dis', icon: '⚔️', titleAr: 'عزيمة الخطوة الحاسمة', titleEn: 'Decisive Strike', isUnlocked: false, requirement: { labelAr: 'إتمام 3 عادات متتالية' }, mechanicalEffectAr: 'مضاعفة نقاط الخبرة' },
+          { id: 'sk_fel', icon: '🤝', titleAr: 'ميثاق رفقاء الدرب', titleEn: 'Fellowship Accord', isUnlocked: false, requirement: { labelAr: 'مشاركة حكمة مع ميرو' }, mechanicalEffectAr: 'فتح حوارات خاصة مع الرفاق' }
+        ]
+      };
+    }
+
+    if (!atlasState.craftingProjects) {
+      atlasState.craftingProjects = [
+        { id: 'proj_terrace', icon: '🏛️', titleAr: 'ترميم مدرج الملاذ الحجري', titleEn: 'Sanctuary Terrace', isCompleted: false, canAfford: true, descriptionAr: 'إعادة بناء منصة الحجر العتيقة وتطهيرها من العتمة', cost: { aetherShards: 15, manuscriptScraps: 10, seedsOfLight: 5 }, benefitAr: 'زيادة سعة طاقة التركيز +1' },
+        { id: 'proj_tome', icon: '📚', titleAr: 'تجليد مخطوطات الحكمة', titleEn: 'Tome Binding', isCompleted: true, canAfford: false, descriptionAr: 'حفظ سجلات المستكشفين في مجلد جلدي مذهب', cost: { aetherShards: 10, manuscriptScraps: 15, seedsOfLight: 0 }, benefitAr: 'كشف شظايا أسرار إضافية' },
+        { id: 'proj_herbarium', icon: '🌿', titleAr: 'حديقة الأعشاب والسكينة', titleEn: 'Haven Herbarium', isCompleted: false, canAfford: false, descriptionAr: 'غرس بذور النور لتوليد إكسيرات استعادة الحيوية', cost: { aetherShards: 5, manuscriptScraps: 5, seedsOfLight: 20 }, benefitAr: 'تجديد 15 نقطة صحة يومياً' },
+        { id: 'proj_beacon', icon: '🗼', titleAr: 'منارة إشعاع النور الكبرى', titleEn: 'Radiance Beacon', isCompleted: false, canAfford: false, descriptionAr: 'إيقاظ البرج الأسطوري لإضاءة آفاق شجرة العالم', cost: { aetherShards: 25, manuscriptScraps: 20, seedsOfLight: 15 }, benefitAr: 'فتح إقليم الأبراج الغارقة' }
+      ];
+    }
+
+    if (!atlasState.trials) {
+      atlasState.trials = [
+        { id: 'trial_seven_dawns', titleAr: 'محاكمة السبعة فجرًا (Seven Dawns)', icon: '🛡️', currentSteps: 4, targetSteps: 7, isCompleted: false, descriptionAr: 'تثبيت عادة الصباح الباكر لسبعة أيام متتالية', rewardGold: 50, rewardXp: 120 },
+        { id: 'trial_instant_strike', titleAr: 'محاكمة كسر التسويف (Instant Action)', icon: '⚔️', currentSteps: 6, targetSteps: 10, isCompleted: false, descriptionAr: 'البدء الفوري في أول 5 دقائق دون مماطلة', rewardGold: 70, rewardXp: 150 },
+        { id: 'trial_evening_peace', titleAr: 'محاكمة صفاء المساء (Evening Peace)', icon: '🏛️', currentSteps: 5, targetSteps: 5, isCompleted: true, descriptionAr: 'إغلاق الشاشات والاسترخاء الهادئ قبل النوم', rewardGold: 40, rewardXp: 100 }
+      ];
+    }
+
+    if (!atlasState.obstacles) {
+      atlasState.obstacles = [
+        { id: 'obs_fog', titleAr: 'ضباب التشتت الرقمي (Digital Fog)', icon: '🌫️', currentTier: 2, statusAr: 'المرحلة 2: التثبيت والاستقرار', descriptionAr: 'مقاومة الإشعارات العشوائية وحصر التصفح في أوقات محددة' },
+        { id: 'obs_inertia', titleAr: 'صخرة التسويف والتردد (Rock of Inertia)', icon: '🪨', currentTier: 1, statusAr: 'المرحلة 1: الانفراج الأول', descriptionAr: 'تقسيم المهام الثقيلة إلى خطوات صغرى (Micro-Steps)' },
+        { id: 'obs_fatigue', titleAr: 'سحاب الإرهاق وتقلب المزاج (Cloud of Fatigue)', icon: '🌧️', currentTier: 3, statusAr: 'المرحلة 3: الإتقان والتحول لأثر خامل', descriptionAr: 'النوم الكافي والراحة دون لوم النفس أو جلد الذات' }
+      ];
+    }
+
+    if (!atlasState.rewards) {
+      atlasState.rewards = [
+        { id: 'rew_coffee', title: 'فنجان قهوة مختصة في مقهى هادئ', icon: '☕', cost: 50, canRedeem: true, isCustom: false },
+        { id: 'rew_book', title: 'شراء كتاب فكري أو أدبي ملهم', icon: '📚', cost: 120, canRedeem: false, isCustom: false },
+        { id: 'rew_walk', title: 'نزهة في أحضان الطبيعة والحدائق لساعتين', icon: '🌲', cost: 80, canRedeem: true, isCustom: false },
+        { id: 'rew_gaming', title: 'جلسة ألعاب استرخاء بلا شعور بالذنب', icon: '🎮', cost: 60, canRedeem: true, isCustom: false },
+        { id: 'rew_bath', title: 'جلسة استرخاء وراحة كاملة', icon: '🛁', cost: 40, canRedeem: true, isCustom: false }
+      ];
+    }
+
+    if (!atlasState.chronicles) {
+      atlasState.chronicles = [
+        { id: 'chron_1', chapter: 1, titleAr: 'الفصل الأول: يقظة الملاذ وانطلاق الدرب', textAr: 'أضاءت خطواتك الأولى أرجاء الملاذ العتيق وارتفعت راية الاستمرار والصمود.', dateStr: 'اليوم', icon: '🌟' },
+        { id: 'chron_2', chapter: 1, titleAr: 'همس ميرو الأول: طرد عتمة التردد', textAr: 'حين تختار الفعل الصادق، يتراجع ظل التسويف وينبثق نور الإنجاز في أفق الأطلس.', dateStr: 'أمس', icon: '🕊️' },
+        { id: 'chron_3', chapter: 1, titleAr: 'تثبيت الوتد: ميثاق الاستمرار بلا لوم', textAr: 'العادة ليست عبئاً نثقله باللوم، بل رفيق دافئ ينمو بالرفق والاستمرار.', dateStr: 'منذ يومين', icon: '🏰' }
+      ];
+    }
 
     // 8. Phase 2: Astrolabe Behavioral Skills Grid
     const skillsGridEl = $('#atlasSkillsGrid');

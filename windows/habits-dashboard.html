@@ -1961,7 +1961,43 @@
             <span class="relic-pill" title="مخطوطة الحكمة: تفتح استشارات ميرو الذكية">📜</span>
           </div>
         </div>
-<div class="atlas-living-haven-stage" id="atlasLivingHavenStage">
+<!-- The Vintage RPG Master Utility Belt (Matching Image 7 / Slay the Spire) -->
+        <div class="atlas-utility-belt" id="atlasUtilityBelt">
+          <button type="button" class="atlas-util-btn" id="atlasUtilInvBtn" title="حقيبة ومخزن العتاد (15 خانة)"><span class="util-icon">🎒</span><span class="util-text">العتاد</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilChestBtn" title="صندوق الكنز الاستكشافي"><span class="util-icon">🎁</span><span class="util-text">الكنز</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilLevelBtn" title="ترقية المستوى واختيار بطاقة"><span class="util-icon">⭐</span><span class="util-text">الترقية</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilShopBtn" title="سوق الملاذ والتاجر"><span class="util-icon">🏪</span><span class="util-text">السوق</span></button>
+          <div class="util-divider"></div>
+          <button type="button" class="atlas-util-btn" id="atlasUtilMapBtn" title="خريطة النسيج والملاذ"><span class="util-icon">🗺️</span><span class="util-text">الخريطة</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilCombatBtn" title="مسرح البطاقات التكتيكي"><span class="util-icon">⚔️</span><span class="util-text">البطاقات</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilTomeBtn" title="سجل وقائع الأطلس (الجرينوار)"><span class="util-icon">📖</span><span class="util-text">السجل</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilAstrolabeBtn" title="أسطرلاب المهارات السلوكية"><span class="util-icon">🧭</span><span class="util-text">الأسطرلاب</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilForgeBtn" title="ورشة ترميم الملاذ"><span class="util-icon">🛠️</span><span class="util-text">الورشة</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilMiroBtn" title="مجلس واستشارات ميرو"><span class="util-icon">✨</span><span class="util-text">ميرو</span></button>
+          <button type="button" class="atlas-util-btn" id="atlasUtilGalleryBtn" title="أرشيف الصور المرجعية (34 لوحة)"><span class="util-icon">🖼️</span><span class="util-text">المعرض</span></button>
+        </div>
+
+        <!-- 2. REALM PORTALS SUB-NAVIGATION BAR (بوابات الأقاليم) -->
+        <div class="atlas-subnav-bar">
+          <button type="button" class="atlas-subnav-btn active" id="atlasBtnTabMap" data-atlas-view="map">🗺️ <span>خريطة النسيج والملاذ</span></button>
+          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabTrials" data-atlas-view="trials">⚔️ <span>المحاكمات والعقبات والصرح</span></button>
+          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabSkills" data-atlas-view="skills">🧭 <span>أسطرلاب المهارات</span></button>
+          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabWorkshop" data-atlas-view="workshop">🛠️ <span>ورشة الترميم</span></button>
+          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabBazaar" data-atlas-view="bazaar">🎁 <span>سوق المكافآت</span></button>
+          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabChronicles" data-atlas-view="chronicles">📜 <span>سجل وقائع الأطلس</span></button>
+          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabMiro" data-atlas-view="miro">✨ <span>مجلس ميرو والخصوصية</span></button>
+          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabGallery" data-atlas-view="gallery">🖼️ <span>أرشيف الصور المرجعية (34 لوحة)</span></button>
+        </div>
+
+        <!-- Foreshadowing Whispers (If Active) -->
+        <div class="atlas-foreshadowing-banner" id="atlasForeshadowingBanner" style="display: none;">
+          <span class="foreshadow-icon">🔮</span>
+          <div class="foreshadow-text" id="atlasForeshadowingText"></div>
+        </div>
+
+        <!-- SUB-VIEW 1: Living Map & Haven Facilities -->
+        <div class="atlas-subview active" id="atlasSubViewMap">
+          <div class="atlas-living-haven-stage" id="atlasLivingHavenStage">
           <!-- Background Atmospheric Canopy & Ancient Arches -->
           <div class="atlas-stage-bg"></div>
           <!-- Shimmering God Rays -->
@@ -1992,25 +2028,32 @@
                 <!-- The Animated Wayfinder Adventurer Avatar -->
                 
                 <!-- Sir Pip the Brave Bird Knight Companion (Artwork 29) -->
-                <div class="atlas-companion-pip" id="atlasCompanionSirPip" title="السير بيب (Sir Pip): الفارس الصغير بسيف الصخرة (انقر للشجاعة)">
-                  <div class="pip-halo"></div>
-                  <div class="pip-character-sprite">
-                    <span class="pip-crown">👑</span>
-                    <span class="pip-bird">🐦</span>
-                    <span class="pip-sword" title="سيف الصخرة العظيم">🗡️</span>
+                <div class="atlas-companion-pip" id="atlasCompanionSirPip" title="السير بيب (Sir Pip): الفارس الصغير بسيف الصخرة (انقر للشجاعة وإلقاء التحية)">
+                  <div class="companion-portrait-frame pip-frame">
+                    <img class="companion-art-img" src="../assets/brand/living-atlas/29_bird_knight_with_greatsword_companion.jpg" alt="Sir Pip" loading="lazy">
+                    <span class="companion-rank-seal">🗡️</span>
                   </div>
+                  <div class="companion-nametag">السير بيب</div>
                   <div class="pip-dialogue-bubble" id="pipDialogueBubble" style="display: none;"></div>
                 </div>
 
                 <!-- The Woodland Sage Toad Companion (Artwork 21) -->
                 <div class="atlas-companion-toad" id="atlasCompanionSageToad" title="حكيم الغابة (Woodland Sage Toad): ضفدع المشورة والأناة (انقر للحكمة)">
-                  <div class="toad-halo"></div>
-                  <div class="toad-character-sprite">
-                    <span class="toad-hat">🧙‍♂️</span>
-                    <span class="toad-body">🐸</span>
-                    <span class="toad-staff">🪵</span>
+                  <div class="companion-portrait-frame toad-frame">
+                    <img class="companion-art-img" src="../assets/brand/living-atlas/21_woodland_sage_toad_turnaround_sheet.jpg" alt="Sage Toad" loading="lazy">
+                    <span class="companion-rank-seal">🧙‍♂️</span>
                   </div>
+                  <div class="companion-nametag">حكيم الغابة</div>
                   <div class="toad-dialogue-bubble" id="toadDialogueBubble" style="display: none;"></div>
+                </div>
+
+                <!-- Haven Fellow Pilgrims Gathering (Artwork 33) -->
+                <div class="atlas-pilgrims-camp" id="atlasPilgrimsCamp" title="موكب رفاق وحكماء الملاذ (انقر للاستماع لقصص المسافرين الـ 24)">
+                  <div class="pilgrims-strip-frame">
+                    <img class="pilgrims-strip-img" src="../assets/brand/living-atlas/33_traveler_pilgrims_haven_fellows_lineup.jpg" alt="Haven Pilgrims" loading="lazy">
+                    <span class="pilgrims-count-pill">👥 24 رحالة ومسافر</span>
+                  </div>
+                  <div class="pilgrims-dialogue-bubble" id="pilgrimsDialogueBubble" style="display: none;"></div>
                 </div>
                 
                 <div class="atlas-wayfinder-avatar-box" id="atlasWayfinderAvatarBox" title="مستكشف الدرب (انقر للتفاعل وإلقاء التحية)">
@@ -2196,145 +2239,7 @@
           </div>
         </div>
 
-        
-        <!-- ── THE LIVING ATLAS VERSION 2: TACTICAL RPG ACTION STAGE ── -->
-        <div class="atlas-tactical-stage" id="atlasTacticalStage">
-          <div class="tactical-stage-header">
-            <div class="stage-title-wrap">
-              <span class="stage-icon">⚔️</span>
-              <div>
-                <h3 class="stage-title">مسرح أفعال اليوم وخريطة المسار (Tactical Action Deck & Path)</h3>
-                <div class="stage-sub">عاداتك اليومية مجسدة كبطاقات لعب ساحرة؛ أنجز أفعالك لتطرد العتمة وتتقدم في مسار الرحلة</div>
-              </div>
-            </div>
-            <div class="tactical-actions-meta">
-              <span class="deck-counter-badge" id="atlasCardsCounter">0 بطاقة نشطة اليوم</span>
-              <button type="button" class="btn-refresh-deck" id="atlasRefreshDeckBtn" title="تحديث بطاقات العادات">🔄 تحديث</button>
-            </div>
-          </div>
-
-          <div class="tactical-columns-grid">
-            <!-- Left: Hero Adventurer Status & Combat Log -->
-            <div class="tactical-hero-card">
-              <div class="hero-card-head">
-                <span class="hero-class-tag">🧭 مستكشف الدرب</span>
-                <span class="hero-level-tag" id="atlasHeroLevelTag">Lv. 1</span>
-              </div>
-              <div class="hero-avatar-spot">
-                <div class="hero-mini-pedestal">
-                  <div class="hero-mini-sprite"></div>
-                </div>
-                <div class="hero-core-stats">
-                  <div class="stat-row"><span class="s-lbl">❤️ الحيوية:</span> <strong id="atlasStatHp">50/50</strong></div>
-                  <div class="stat-row"><span class="s-lbl">⚡ الطاقة:</span> <strong id="atlasStatEnergy">3/3</strong></div>
-                  <div class="stat-row"><span class="s-lbl">🛡️ الحصانة:</span> <strong id="atlasStatShield">0 Block</strong></div>
-                  <div class="stat-row"><span class="s-lbl">⚔️ الإرادة:</span> <strong id="atlasStatWill">8 ATK</strong></div>
-                </div>
-              </div>
-
-              <!-- Active Status Buffs -->
-              <div class="hero-buffs-list">
-                <div class="buff-chip" title="تجدد مستمر من سلسلة الأيام">🌿 تجدد حيوي (Regen)</div>
-                <div class="buff-chip" title="حصانة ضد التسويف">🛡️ درع العادة (Focus)</div>
-                <div class="buff-chip" title="وضوح ذهني">✨ بصيرة النور (Insight)</div>
-              </div>
-
-              <!-- Live Monospace Journey / Combat Log -->
-              <div class="hero-journey-log">
-                <div class="log-head">📜 سجل المسار والأثر الحقيقي:</div>
-                <div class="log-entries" id="atlasJourneyLogEntries">
-                  <div class="log-entry sys">🌟 مرحباً بك في مسرح الأفعال... بطاقاتك جاهزة للإنجاز.</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Center: Playable RPG Action Cards Deck -->
-            <div class="tactical-deck-zone">
-              <div class="action-cards-grid" id="atlasActionCardsGrid">
-                <!-- Action cards populated dynamically from today's habits -->
-              </div>
-            </div>
-
-            <!-- Right: Equipment Inventory & Quick Relics -->
-            <div class="tactical-inventory-card">
-              <div class="inv-head">
-                <span>🎒 عتاد ومخزن المستكشف</span>
-                <span class="inv-slots-count" id="atlasInvSlotsCount">10 / 10</span>
-              </div>
-              <div class="inv-equipment-grid">
-                <div class="inv-slot" title="سلاح الإرادة"><span class="slot-icon">🗡️</span><span class="slot-lbl">سيف الخطوة</span></div>
-                <div class="inv-slot" title="درع الحصانة"><span class="slot-icon">🛡️</span><span class="slot-lbl">درع الصمود</span></div>
-                <div class="inv-slot" title="عباءة الترحال"><span class="slot-icon">🧥</span><span class="slot-lbl">عباءة الغابة</span></div>
-                <div class="inv-slot" title="خاتم السكينة"><span class="slot-icon">💍</span><span class="slot-lbl">خاتم السكينة</span></div>
-                <div class="inv-slot" title="حذاء المسير"><span class="slot-icon">👢</span><span class="slot-lbl">حذاء الاستمرار</span></div>
-                <div class="inv-slot" title="قارورة النشاط"><span class="slot-icon">🧪</span><span class="slot-lbl">إكسير البداية</span></div>
-                <div class="inv-slot" title="مخطوطة النسيج"><span class="slot-icon">📜</span><span class="slot-lbl">خريطة الدرب</span></div>
-                <div class="inv-slot" title="بلورة النور"><span class="slot-icon">💎</span><span class="slot-lbl">بلورة الطاقة</span></div>
-                <div class="inv-slot" title="مفتاح الأطلس"><span class="slot-icon">🗝️</span><span class="slot-lbl">مفتاح السر</span></div>
-                <div class="inv-slot" title="صرة الذهب"><span class="slot-icon">💰</span><span class="slot-lbl">ذهب الملاذ</span></div>
-              </div>
-              <div class="inv-quick-action">
-                <button type="button" class="btn-inv-bazaar" id="atlasOpenBazaarQuickBtn">🎁 زيارة سوق الملاذ (Bazaar)</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bottom: Isometric Journey Route Path -->
-          <div class="tactical-journey-path-card">
-            <div class="path-card-head">
-              <span>🗺️ مسار خريطة اليوم (Today's Exploration Trail):</span>
-              <span class="path-prog-tag" id="atlasPathProgressTag">0 / 5 محطات مكتملة</span>
-            </div>
-            <div class="journey-nodes-track" id="atlasJourneyNodesTrack">
-              <div class="journey-node start completed" data-step="1">
-                <div class="node-marker">⛺</div>
-                <span class="node-name">موقد البداية</span>
-              </div>
-              <div class="track-connector"></div>
-              <div class="journey-node trial" data-step="2">
-                <div class="node-marker">⚔️</div>
-                <span class="node-name">محاكمة الصباح</span>
-              </div>
-              <div class="track-connector"></div>
-              <div class="journey-node chest" data-step="3">
-                <div class="node-marker">🎁</div>
-                <span class="node-name">كنز الظهيرة</span>
-              </div>
-              <div class="track-connector"></div>
-              <div class="journey-node sanctuary" data-step="4">
-                <div class="node-marker">🏛️</div>
-                <span class="node-name">محراب السكينة</span>
-              </div>
-              <div class="track-connector"></div>
-              <div class="journey-node boss" data-step="5">
-                <div class="node-marker">👑</div>
-                <span class="node-name">ختام اليوم والانتصار</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. REALM PORTALS SUB-NAVIGATION BAR (بوابات الأقاليم) -->
-        <div class="atlas-subnav-bar">
-          <button type="button" class="atlas-subnav-btn active" id="atlasBtnTabMap" data-atlas-view="map">🗺️ <span>خريطة النسيج والملاذ</span></button>
-          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabTrials" data-atlas-view="trials">⚔️ <span>المحاكمات والعقبات والصرح</span></button>
-          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabSkills" data-atlas-view="skills">🧭 <span>أسطرلاب المهارات</span></button>
-          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabWorkshop" data-atlas-view="workshop">🛠️ <span>ورشة الترميم</span></button>
-          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabBazaar" data-atlas-view="bazaar">🎁 <span>سوق المكافآت</span></button>
-          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabChronicles" data-atlas-view="chronicles">📜 <span>سجل وقائع الأطلس</span></button>
-          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabMiro" data-atlas-view="miro">✨ <span>مجلس ميرو والخصوصية</span></button>
-          <button type="button" class="atlas-subnav-btn" id="atlasBtnTabGallery" data-atlas-view="gallery">🖼️ <span>أرشيف الصور المرجعية (34 لوحة)</span></button>
-        </div>
-
-        <!-- Foreshadowing Whispers (If Active) -->
-        <div class="atlas-foreshadowing-banner" id="atlasForeshadowingBanner" style="display: none;">
-          <span class="foreshadow-icon">🔮</span>
-          <div class="foreshadow-text" id="atlasForeshadowingText"></div>
-        </div>
-
-        <!-- SUB-VIEW 1: Living Map & Haven Facilities -->
-        <div class="atlas-subview active" id="atlasSubViewMap">
-          <!-- Two Column Content: Parchment Map & Haven Facilities -->
+                    <!-- Two Column Content: Parchment Map & Haven Facilities -->
           
           <!-- Cylindrical Territory Rolled Scrolls (Artwork 22) -->
           <div class="atlas-territory-scrolls-bar" id="atlasTerritoryScrolls">
@@ -2398,6 +2303,35 @@
                   </div>
                 </div>
                 <div class="scroll-pin right"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Territory Diorama & Settlement Showcase (Artworks 24 & 26) -->
+          <div class="atlas-territory-diorama-spot" id="atlasTerritoryDioramaSpot">
+            <div class="diorama-card floating-diorama">
+              <div class="diorama-head">
+                <span class="diorama-badge">🏝️ تضاريس الإقليم العائمة</span>
+                <span class="diorama-title" id="atlasDioramaTitle">أطلال الملاذ الأول &bull; The Verdant Haven</span>
+              </div>
+              <div class="diorama-visual-wrap">
+                <img class="diorama-img" id="atlasDioramaImg" src="../assets/brand/living-atlas/24_isometric_floating_land_dioramas.jpg" alt="Territory Diorama" loading="lazy">
+                <div class="diorama-legend-overlay" id="atlasDioramaDesc">
+                  منصة إيزومترية عائمة تضم معالم الملاذ والمدرجات الحجرية العتيقة المحمية بدرع النور.
+                </div>
+              </div>
+            </div>
+
+            <div class="diorama-card settlement-diorama">
+              <div class="diorama-head">
+                <span class="diorama-badge">🏡 مستوطنة ومنشآت الملاذ</span>
+                <span class="diorama-title">قرية الملاذ المتطورة (Haven Village)</span>
+              </div>
+              <div class="diorama-visual-wrap">
+                <img class="diorama-img" src="../assets/brand/living-atlas/26_isometric_village_haven_settlement.jpg" alt="Haven Settlement" loading="lazy">
+                <div class="diorama-legend-overlay">
+                  تتسع مرافق وبيوت المستوطنة بالذهب المكتسب من إنجازاتك اليومية.
+                </div>
               </div>
             </div>
           </div>
@@ -2525,7 +2459,124 @@
 
         <!-- SUB-VIEW 4: Major Trials & Living Obstacles -->
         <div class="atlas-subview" id="atlasSubViewTrials" style="display: none;">
-          <!-- Major Trials Section (Boss Replacement) -->
+          <!-- ── THE LIVING ATLAS VERSION 2: TACTICAL RPG ACTION STAGE ── -->
+        <div class="atlas-tactical-stage" id="atlasTacticalStage">
+          <div class="tactical-stage-header">
+            <div class="stage-title-wrap">
+              <span class="stage-icon">⚔️</span>
+              <div>
+                <h3 class="stage-title">مسرح أفعال اليوم وخريطة المسار (Tactical Action Deck & Path)</h3>
+                <div class="stage-sub">عاداتك اليومية مجسدة كبطاقات لعب ساحرة؛ أنجز أفعالك لتطرد العتمة وتتقدم في مسار الرحلة</div>
+              </div>
+            </div>
+            <div class="tactical-actions-meta">
+              <span class="deck-counter-badge" id="atlasCardsCounter">0 بطاقة نشطة اليوم</span>
+              <button type="button" class="btn-refresh-deck" id="atlasRefreshDeckBtn" title="تحديث بطاقات العادات">🔄 تحديث</button>
+            </div>
+          </div>
+
+          <div class="tactical-columns-grid">
+            <!-- Left: Hero Adventurer Status & Combat Log -->
+            <div class="tactical-hero-card">
+              <div class="hero-card-head">
+                <span class="hero-class-tag">🧭 مستكشف الدرب</span>
+                <span class="hero-level-tag" id="atlasHeroLevelTag">Lv. 1</span>
+              </div>
+              <div class="hero-avatar-spot">
+                <div class="hero-mini-pedestal">
+                  <div class="hero-mini-sprite"></div>
+                </div>
+                <div class="hero-core-stats">
+                  <div class="stat-row"><span class="s-lbl">❤️ الحيوية:</span> <strong id="atlasStatHp">50/50</strong></div>
+                  <div class="stat-row"><span class="s-lbl">⚡ الطاقة:</span> <strong id="atlasStatEnergy">3/3</strong></div>
+                  <div class="stat-row"><span class="s-lbl">🛡️ الحصانة:</span> <strong id="atlasStatShield">0 Block</strong></div>
+                  <div class="stat-row"><span class="s-lbl">⚔️ الإرادة:</span> <strong id="atlasStatWill">8 ATK</strong></div>
+                </div>
+              </div>
+
+              <!-- Active Status Buffs -->
+              <div class="hero-buffs-list">
+                <div class="buff-chip" title="تجدد مستمر من سلسلة الأيام">🌿 تجدد حيوي (Regen)</div>
+                <div class="buff-chip" title="حصانة ضد التسويف">🛡️ درع العادة (Focus)</div>
+                <div class="buff-chip" title="وضوح ذهني">✨ بصيرة النور (Insight)</div>
+              </div>
+
+              <!-- Live Monospace Journey / Combat Log -->
+              <div class="hero-journey-log">
+                <div class="log-head">📜 سجل المسار والأثر الحقيقي:</div>
+                <div class="log-entries" id="atlasJourneyLogEntries">
+                  <div class="log-entry sys">🌟 مرحباً بك في مسرح الأفعال... بطاقاتك جاهزة للإنجاز.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Center: Playable RPG Action Cards Deck -->
+            <div class="tactical-deck-zone">
+              <div class="action-cards-grid" id="atlasActionCardsGrid">
+                <!-- Action cards populated dynamically from today's habits -->
+              </div>
+            </div>
+
+            <!-- Right: Equipment Inventory & Quick Relics -->
+            <div class="tactical-inventory-card">
+              <div class="inv-head">
+                <span>🎒 عتاد ومخزن المستكشف</span>
+                <span class="inv-slots-count" id="atlasInvSlotsCount">10 / 10</span>
+              </div>
+              <div class="inv-equipment-grid">
+                <div class="inv-slot" title="سلاح الإرادة"><span class="slot-icon">🗡️</span><span class="slot-lbl">سيف الخطوة</span></div>
+                <div class="inv-slot" title="درع الحصانة"><span class="slot-icon">🛡️</span><span class="slot-lbl">درع الصمود</span></div>
+                <div class="inv-slot" title="عباءة الترحال"><span class="slot-icon">🧥</span><span class="slot-lbl">عباءة الغابة</span></div>
+                <div class="inv-slot" title="خاتم السكينة"><span class="slot-icon">💍</span><span class="slot-lbl">خاتم السكينة</span></div>
+                <div class="inv-slot" title="حذاء المسير"><span class="slot-icon">👢</span><span class="slot-lbl">حذاء الاستمرار</span></div>
+                <div class="inv-slot" title="قارورة النشاط"><span class="slot-icon">🧪</span><span class="slot-lbl">إكسير البداية</span></div>
+                <div class="inv-slot" title="مخطوطة النسيج"><span class="slot-icon">📜</span><span class="slot-lbl">خريطة الدرب</span></div>
+                <div class="inv-slot" title="بلورة النور"><span class="slot-icon">💎</span><span class="slot-lbl">بلورة الطاقة</span></div>
+                <div class="inv-slot" title="مفتاح الأطلس"><span class="slot-icon">🗝️</span><span class="slot-lbl">مفتاح السر</span></div>
+                <div class="inv-slot" title="صرة الذهب"><span class="slot-icon">💰</span><span class="slot-lbl">ذهب الملاذ</span></div>
+              </div>
+              <div class="inv-quick-action">
+                <button type="button" class="btn-inv-bazaar" id="atlasOpenBazaarQuickBtn">🎁 زيارة سوق الملاذ (Bazaar)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom: Isometric Journey Route Path -->
+          <div class="tactical-journey-path-card">
+            <div class="path-card-head">
+              <span>🗺️ مسار خريطة اليوم (Today's Exploration Trail):</span>
+              <span class="path-prog-tag" id="atlasPathProgressTag">0 / 5 محطات مكتملة</span>
+            </div>
+            <div class="journey-nodes-track" id="atlasJourneyNodesTrack">
+              <div class="journey-node start completed" data-step="1">
+                <div class="node-marker">⛺</div>
+                <span class="node-name">موقد البداية</span>
+              </div>
+              <div class="track-connector"></div>
+              <div class="journey-node trial" data-step="2">
+                <div class="node-marker">⚔️</div>
+                <span class="node-name">محاكمة الصباح</span>
+              </div>
+              <div class="track-connector"></div>
+              <div class="journey-node chest" data-step="3">
+                <div class="node-marker">🎁</div>
+                <span class="node-name">كنز الظهيرة</span>
+              </div>
+              <div class="track-connector"></div>
+              <div class="journey-node sanctuary" data-step="4">
+                <div class="node-marker">🏛️</div>
+                <span class="node-name">محراب السكينة</span>
+              </div>
+              <div class="track-connector"></div>
+              <div class="journey-node boss" data-step="5">
+                <div class="node-marker">👑</div>
+                <span class="node-name">ختام اليوم والانتصار</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+                    <!-- Major Trials Section (Boss Replacement) -->
           <div class="atlas-card trials-card">
             <div class="atlas-card-head">
               <div class="atlas-card-title-group">
@@ -2982,6 +3033,75 @@
 
   <script src="js/shell.js"></script>
   <script src="js/habits-dashboard.js"></script>
+
+  <!-- The Living Atlas: 15-Slot RPG Inventory Modal (Image 7 Reference) -->
+  <div class="modal-backdrop" id="atlasInventoryModal" hidden>
+    <div class="modal-card modal-compact atlas-game-modal inventory-modal">
+      <div class="modal-head">
+        <span class="modal-title">🎒 حقيبة العتاد والمخزن (Adventurer Inventory)</span>
+        <button type="button" class="icon-btn" id="atlasInventoryCloseBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="inventory-grid-modal" id="atlasModalInventoryGrid">
+          <!-- 15 Parchment Equipment Slots matching Image 7 -->
+        </div>
+        <div class="inventory-item-inspect" id="atlasInventoryInspectBox">
+          <div class="inspect-title" id="atlasInspectTitle">حدد عتاداً أو أثراً لفحصه</div>
+          <div class="inspect-desc" id="atlasInspectDesc">انقر على أي خانة في الحقيبة لعرض الخصائص والمنافع المكتسبة.</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="dash-action-btn primary" id="atlasInventoryDoneBtn">✨ إغلاق الحقيبة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The Living Atlas: Interactive Treasure Chest Encounter Modal (Image 7 Reference) -->
+  <div class="modal-backdrop" id="atlasTreasureChestModal" hidden>
+    <div class="modal-card modal-compact atlas-game-modal chest-modal">
+      <div class="modal-head">
+        <span class="modal-title">🎁 صندوق الكنز القديم (Treasure Chest Encounter)</span>
+        <button type="button" class="icon-btn" id="atlasChestCloseBtn">✕</button>
+      </div>
+      <div class="modal-body" style="text-align: center; padding: 24px 16px;">
+        <div class="chest-modal-icon-wrap" id="atlasChestVisualWrap">
+          <div class="chest-box-icon" style="font-size: 54px; filter: drop-shadow(0 0 16px rgba(251,191,36,0.6));">🎁</div>
+        </div>
+        <h4 class="chest-modal-headline" id="atlasChestHeadline" style="margin-top: 12px; font-size: 16px; color: #fbbf24;">عثرت على صندوق كنز قديم في رقعة اليوم!</h4>
+        <p class="chest-modal-sub" id="atlasChestSub" style="margin-top: 8px; font-size: 13px; color: #cbd5e1; line-height: 1.6;">
+          محمي بشارات الطبيعة ولا يُفتح إلا للمستكشف الملتزم بخطواته. هل ترغب بفتحه واستكشاف ما بداخله؟
+        </p>
+        <div class="chest-reward-reveal" id="atlasChestRewardReveal" style="display: none; margin-top: 16px; padding: 12px; background: rgba(16,185,129,0.15); border-radius: 8px; border: 1px solid #10b981; color: #6ee7b7; font-weight: 700;">
+          🎉 مبارك! نلت 25 ذهب ملاذ + 1 بلورة طاقة نقية!
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content: center; gap: 12px;">
+        <button type="button" class="btn btn-subtle" id="atlasChestLeaveBtn">تراجع (Leave)</button>
+        <button type="button" class="dash-action-btn primary" id="atlasChestOpenBtn">✨ فتح الصندوق (Open)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The Living Atlas: Level Up! Card Draft Reward Modal (Image 7 Reference) -->
+  <div class="modal-backdrop" id="atlasLevelUpModal" hidden>
+    <div class="modal-card modal-compact atlas-game-modal levelup-modal" style="max-width: 620px;">
+      <div class="modal-head">
+        <span class="modal-title">⭐ ارتقاء في الرتبة! اختر بطاقة تكتيكية (Level Up!)</span>
+        <button type="button" class="icon-btn" id="atlasLevelUpCloseBtn">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 16px;">
+        <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 16px; text-align: center;">
+          تقديرًا لثبات خطواتك في رقعة اليوم، يتيح لك الأطلس ضم بطاقة جديدة إلى يد أفعالك التكتيكية:
+        </p>
+        <div class="levelup-cards-draft" id="atlasLevelUpCardsDraft" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+          <!-- 3 Draft Cards -->
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content: center;">
+        <button type="button" class="btn btn-subtle" id="atlasLevelUpSkipBtn">تخطي مؤقتاً</button>
+      </div>
+    </div>
+  </div>
 
   <!-- The Living Atlas: Reference Art Lightbox Modal -->
   <div class="modal-backdrop" id="atlasGalleryLightboxModal" hidden>

@@ -11171,8 +11171,9 @@ body.theme-notebook .preview-tile {
   border: 1.8px solid rgba(251, 191, 36, 0.55) !important;
   box-shadow: 0 20px 52px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 45px rgba(56, 189, 248, 0.22) !important;
   background:
-    linear-gradient(180deg, rgba(7, 11, 22, 0.72) 0%, rgba(10, 16, 30, 0.85) 55%, rgba(6, 10, 18, 0.96) 100%),
-    url('../../assets/brand/living-atlas/16_colossal_ancient_arches_canopy.jpg') center 25%/cover no-repeat !important;
+    linear-gradient(180deg, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0.4) 50%, rgba(8, 12, 22, 0.94) 100%),
+    radial-gradient(ellipse at 50% 20%, transparent 40%, rgba(5, 8, 18, 0.82) 100%),
+    url('../../assets/brand/living-atlas/16_colossal_ancient_arches_canopy.jpg') center 20%/cover no-repeat !important;
 }
 
 .atlas-stage-bg {
@@ -13031,3 +13032,509 @@ body.theme-notebook .preview-tile {
   color: #86efac;
 }
 
+
+/* ── 11. ENHANCED V2 GAME GRAPHICS, COMPANION PORTRAITS & DIORAMAS ── */
+.companion-portrait-frame {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2.5px solid #fbbf24;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.5), inset 0 0 8px rgba(0,0,0,0.6);
+  background: #1e293b;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.companion-portrait-frame.toad-frame {
+  border-color: #4ade80;
+  box-shadow: 0 0 16px rgba(74, 222, 128, 0.45);
+}
+
+.companion-portrait-frame:hover {
+  transform: translateY(-4px) scale(1.12);
+  box-shadow: 0 0 24px rgba(251, 191, 36, 0.8);
+}
+
+.companion-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.3s ease;
+}
+
+.companion-portrait-frame:hover .companion-art-img {
+  transform: scale(1.08);
+}
+
+.companion-rank-seal {
+  position: absolute;
+  bottom: 0;
+  right: 2px;
+  font-size: 13px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+}
+
+.companion-nametag {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fbbf24;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  padding: 1px 7px;
+  border-radius: 5px;
+  margin-top: 4px;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Pilgrims Campfire Gathering */
+.atlas-pilgrims-camp {
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.25s ease;
+}
+
+.atlas-pilgrims-camp:hover {
+  transform: translateY(-3px);
+}
+
+.pilgrims-strip-frame {
+  width: 130px;
+  height: 58px;
+  border-radius: 12px;
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  overflow: hidden;
+  position: relative;
+  background: #0f172a;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.5), 0 0 16px rgba(56, 189, 248, 0.25);
+}
+
+.pilgrims-strip-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 20% center;
+}
+
+.pilgrims-count-pill {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #38bdf8;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  padding: 1px 6px;
+  border-radius: 4px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.pilgrims-dialogue-bubble {
+  position: absolute;
+  bottom: 110%;
+  right: 50%;
+  transform: translateX(50%);
+  background: rgba(15, 23, 42, 0.96);
+  border: 1.5px solid #38bdf8;
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  z-index: 20;
+  animation: fadeInBubble 0.25s ease forwards;
+}
+
+/* Card Wax Seal & Art Box */
+.card-wax-seal {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b);
+  border: 1.5px solid #fca5a5;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+
+.card-art-symbol {
+  font-size: 26px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+/* Territory Dioramas Spot */
+.atlas-territory-diorama-spot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.diorama-card {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 1.8px solid rgba(251, 191, 36, 0.4);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+}
+
+.diorama-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(15, 23, 42, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.diorama-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.diorama-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.diorama-visual-wrap {
+  position: relative;
+  height: 160px;
+  overflow: hidden;
+}
+
+.diorama-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.diorama-card:hover .diorama-img {
+  transform: scale(1.05);
+}
+
+.diorama-legend-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(15, 23, 42, 0.95) 100%);
+  padding: 8px 12px;
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+/* Living Stone Golem Avatar Frames */
+.golem-avatar-frame {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  border: 2px solid #64748b;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.golem-art-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.golem-element-badge {
+  position: absolute;
+  bottom: 1px;
+  right: 2px;
+  font-size: 12px;
+}
+
+.golem-whisper {
+  position: absolute;
+  bottom: 105%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #86efac;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid #86efac;
+  padding: 4px 8px;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+  z-index: 10;
+}
+
+@keyframes actionBounce {
+  0% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.2) translateY(-8px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+.action-bounce {
+  animation: actionBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes golemRumble {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px) rotate(-2deg); }
+  75% { transform: translateX(4px) rotate(2deg); }
+}
+
+.golem-rumble {
+  animation: golemRumble 0.35s ease-in-out;
+}
+
+
+/* ==================================================================== *
+ * THE LIVING ATLAS VERSION 2: MASTER ROGUELIKE RPG GAME UI KIT
+ * (Directly Inspired by Image 7, Arco, Slay the Spire & Book of Travels)
+ * ==================================================================== */
+
+/* 1. Master Utility Belt (Image 7 Reference) */
+.atlas-utility-belt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  margin: 10px 0 14px 0;
+  background: linear-gradient(180deg, #2b1f16 0%, #17110c 100%);
+  border: 2px solid #b45309;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(251, 191, 36, 0.25);
+  flex-wrap: wrap;
+}
+
+.atlas-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(180deg, #3f2e21 0%, #261b13 100%);
+  border: 1.5px solid #d97706;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: #fef08a;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+.atlas-util-btn .util-icon {
+  font-size: 15px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
+.atlas-util-btn:hover {
+  transform: translateY(-3px) scale(1.05);
+  background: linear-gradient(180deg, #573e2c 0%, #3a291d 100%);
+  border-color: #fbbf24;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(251, 191, 36, 0.35);
+}
+
+.atlas-util-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.atlas-utility-belt .util-divider {
+  width: 2px;
+  height: 24px;
+  background: rgba(217, 119, 6, 0.4);
+  margin: 0 4px;
+}
+
+/* 2. Subview Smooth Animations & Transitions */
+@keyframes atlasViewReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.atlas-subview {
+  animation: atlasViewReveal 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 3. Action Cards Hand Fan-Out Physics (Image 7 Reference) */
+.action-cards-grid {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 24px 12px 14px;
+  perspective: 1000px;
+  flex-wrap: wrap;
+}
+
+.action-card {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  transform-origin: center bottom;
+}
+
+.action-card:hover {
+  transform: translateY(-16px) scale(1.06) rotate(0deg) !important;
+  z-index: 20;
+  box-shadow: 0 20px 38px rgba(0, 0, 0, 0.7), 0 0 24px rgba(251, 191, 36, 0.6) !important;
+  border-color: #fbbf24 !important;
+}
+
+/* 4. RPG 15-Slot Inventory Modal Styles (Image 7 Reference) */
+.atlas-game-modal.inventory-modal {
+  max-width: 680px;
+  background: #1c140e linear-gradient(180deg, #2b1f16 0%, #17110c 100%);
+  border: 2px solid #b45309;
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8), 0 0 30px rgba(217, 119, 6, 0.25);
+}
+
+.inventory-grid-modal {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.inv-slot-modal {
+  background: linear-gradient(135deg, #fdf6e2 0%, #f3dec2 100%);
+  border: 2px solid #78350f;
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: inset 0 0 8px rgba(120, 53, 15, 0.2), 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.inv-slot-modal:hover {
+  transform: translateY(-4px) scale(1.05);
+  border-color: #b45309;
+  box-shadow: 0 8px 18px rgba(251, 191, 36, 0.4);
+}
+
+.inv-slot-modal.selected {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, #fef9c3 0%, #fde68a 100%);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.8), inset 0 0 6px rgba(217, 119, 6, 0.3);
+  transform: translateY(-2px);
+}
+
+.slot-item-icon {
+  font-size: 26px;
+  display: block;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.slot-item-name {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #451a03;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slot-item-stat {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #b45309;
+  margin-top: 2px;
+}
+
+.inventory-item-inspect {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(251, 191, 36, 0.4);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: #cbd5e1;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.inventory-item-inspect .inspect-title {
+  font-size: 14.5px;
+  color: #fbbf24;
+  margin-bottom: 6px;
+}
+
+.inventory-item-inspect .badge-type {
+  font-size: 11px;
+  color: #60a5fa;
+  margin-right: 6px;
+}
+
+.inventory-item-inspect .item-stat-row {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #4ade80;
+}
+
+/* 5. Treasure Chest Encounter Modal */
+.atlas-game-modal.chest-modal {
+  max-width: 480px;
+  background: linear-gradient(180deg, #2b1f16 0%, #150f0b 100%);
+  border: 2px solid #fbbf24;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 35px rgba(251, 191, 36, 0.3);
+}
+
+.chest-box-icon {
+  animation: actionBounce 2s infinite ease-in-out;
+}
+
+/* 6. Level Up Draft Modal */
+.atlas-game-modal.levelup-modal {
+  background: linear-gradient(180deg, #2b1f16 0%, #150f0b 100%);
+  border: 2px solid #fbbf24;
+  border-radius: 16px;
+}
+
+.levelup-cards-draft .action-card {
+  background: linear-gradient(180deg, #fdf6e2 0%, #faecd0 100%);
+  border: 2px solid #78350f;
+  border-radius: 12px;
+  padding: 14px 10px;
+  text-align: center;
+}
+
+/* 7. Enhanced Overgrown Vines Creeping Boundary Animation */
+@keyframes vineCreep {
+  0%, 100% {
+    filter: drop-shadow(0 2px 8px rgba(22, 163, 74, 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 4px 14px rgba(74, 222, 128, 0.7));
+  }
+}
+
+.atlas-living-frame {
+  animation: vineCreep 6s infinite ease-in-out;
+}
