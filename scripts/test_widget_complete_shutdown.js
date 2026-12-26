@@ -21,8 +21,8 @@ console.log('========================================================\n');
 console.log('--- 1. Testing main.js Invariants for Zero-Resource Suspension ---');
 const mainJs = fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8');
 
-// Ensure memory optimization flags are present
-assert.ok(mainJs.includes('--expose-gc'), 'main.js must append --expose-gc flag');
+// Ensure memory optimization flags are present (without --expose-gc in production per P2.5)
+assert.ok(!mainJs.includes('--expose-gc'), 'main.js must NOT append --expose-gc flag');
 assert.ok(mainJs.includes('--max-old-space-size=256'), 'main.js must append --max-old-space-size flag');
 
 // Ensure emailEngine.start() is NOT unconditionally called at module top level
@@ -36,8 +36,8 @@ assert.strictEqual(topHabitsScheduler, null, 'habitsManager.startScheduler() mus
 // Ensure syncWidgetServices function exists
 assert.ok(mainJs.includes('function syncWidgetServices()'), 'main.js must define syncWidgetServices()');
 
-// Ensure destroyWidget calls syncWidgetServices and triggers cache/GC cleanup
-assert.ok(mainJs.includes('session.defaultSession?.clearCache?.()'), 'destroyWidget must trigger cache clearance');
+// Ensure destroyWidget calls syncWidgetServices without forcing global clearCache/GC (P2.5)
+assert.ok(!mainJs.includes('session.defaultSession?.clearCache?.()'), 'destroyWidget must NOT wipe session cache globally');
 assert.ok(mainJs.includes('syncWidgetServices()'), 'destroyWidget must call syncWidgetServices');
 
 console.log('✅ main.js code invariants verified successfully.\n');

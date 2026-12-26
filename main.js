@@ -40,7 +40,7 @@ app.setAppUserModelId(APP_ID);
 try {
   app.commandLine.appendSwitch('disable-renderer-backgrounding', 'false');
   app.commandLine.appendSwitch('enable-features', 'BatterySaverMode,CalculateNativeWinOcclusion,ThrottleDisplayNoneAndVisibilityHiddenFrame');
-  app.commandLine.appendSwitch('js-flags', '--expose-gc --max-old-space-size=256');
+  app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256');
 } catch { }
 
 process.on('uncaughtException', (err) => {
@@ -1528,14 +1528,6 @@ function destroyWidget(id) {
     }
   }
   windows.delete(id);
-
-  // Clear session cache and invoke V8 GC to immediately reclaim memory
-  try {
-    session.defaultSession?.clearCache?.();
-  } catch { }
-  if (typeof global.gc === 'function') {
-    try { global.gc(); } catch { }
-  }
 
   syncWidgetServices();
 }
