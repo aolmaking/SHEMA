@@ -13,11 +13,13 @@ if (process.env.WIDGETS_DATA_DIR) {
 }
 
 const fs = require('fs');
+const { createAsyncLogger } = require('./src/core/async-logger');
+const _debugLogger = createAsyncLogger(
+  () => path.join(app.getPath('userData'), 'app-debug.log'),
+  { maxBytes: 2 * 1024 * 1024, flushDelayMs: 250 }
+);
 function debugLog(msg) {
-  try {
-    const p = path.join(app.getPath('userData'), 'app-debug.log');
-    fs.appendFileSync(p, `[${new Date().toISOString()}] ${msg}\n`);
-  } catch { }
+  _debugLogger.log(msg);
 }
 debugLog('=== App process spawned: ' + process.pid + ' ===');
 
@@ -5270,12 +5272,6 @@ function registerIpc() {
   });
   ipcMain.handle('notes:set', (_e, payload) => {
     const newItems = Array.isArray(payload.items) ? payload.items : [];
-    // Safety auto-backup: keep rolling backup on disk whenever substantive notes are saved
-    try {
-      if (newItems.some((n) => (n.body && n.body.length > 10) || (n.checklist && n.checklist.length > 0))) {
-        fs.writeFileSync(paths.notes + '.backup.json', JSON.stringify({ items: newItems, activeId: payload.activeId }, null, 2), 'utf8');
-      }
-    } catch { }
     notes.merge({
       items: newItems,
       activeId: payload.activeId ?? null,
