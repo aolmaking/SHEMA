@@ -6051,9 +6051,9 @@ function initSettingsSearch() {
     if (summary) {
       summary.style.display = 'block';
       if (totalMatches > 0) {
-        summary.innerHTML = `<span class="badge-pill" style="font-size:11px;">🔍 وُجدت ${digits(totalMatches)} نتيجة مطابقة</span>`;
+        summary.replaceChildren(el('span', { class: 'badge-pill', style: 'font-size:11px;', text: `🔍 وُجدت ${digits(totalMatches)} نتيجة مطابقة` }));
       } else {
-        summary.innerHTML = `<span class="badge-pill warn" style="font-size:11px;">⚠️ لا توجد نتائج مطابقة لـ "${query}"</span>`;
+        summary.replaceChildren(el('span', { class: 'badge-pill warn', style: 'font-size:11px;', text: `⚠️ لا توجد نتائج مطابقة لـ "${query}"` }));
       }
     }
 

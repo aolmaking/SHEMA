@@ -2159,8 +2159,10 @@
 
       const tdHabit = document.createElement('td');
       tdHabit.className = 'mini-bujo-habit-col';
-      tdHabit.innerHTML = `<span class="mini-bujo-habit-ico" style="color: ${h.color || '#3b82f6'}; margin-inline-end: 4px; display: inline-flex; align-items: center; vertical-align: middle;">${getHabitIconSvg(h.icon, isEn && h.titleEn ? h.titleEn : h.title, h.color)}</span> <span>${isEn && h.titleEn ? h.titleEn : h.title}</span>`;
-      tdHabit.title = isEn && h.titleEn ? h.titleEn : h.title;
+      const habitTitle = isEn && h.titleEn ? h.titleEn : h.title;
+      const safeColor = /^#[0-9a-f]{3,8}$/i.test(String(h.color || '')) ? h.color : '#3b82f6';
+      tdHabit.innerHTML = `<span class="mini-bujo-habit-ico" style="color: ${safeColor}; margin-inline-end: 4px; display: inline-flex; align-items: center; vertical-align: middle;">${getHabitIconSvg(h.icon, habitTitle, safeColor)}</span> <span>${UI.esc(habitTitle || '')}</span>`;
+      tdHabit.title = habitTitle;
       tr.appendChild(tdHabit);
 
       for (let day = 1; day <= totalDays; day++) {

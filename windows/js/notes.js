@@ -302,9 +302,8 @@ function plainTextOf(content) {
   if (!content.includes('<')) {
     return content.replace(/^#+\s+/gm, '').replace(/(\*\*|\*|~~|<u>|<\/u>)/g, '');
   }
-  const tmp = document.createElement('div');
-  tmp.innerHTML = content;
-  const raw = tmp.innerText || tmp.textContent || '';
+  const doc = new DOMParser().parseFromString(content, 'text/html');
+  const raw = doc.body?.textContent || '';
   return raw.replace(/^#+\s+/gm, '').replace(/(\*\*|\*|~~|<u>|<\/u>)/g, '');
 }
 
@@ -409,6 +408,46 @@ function formatInlineMarkdown(str) {
     .replace(/~~([^~]+)~~/g, '<s>$1</s>');
 }
 
+function sanitizeNoteHtml(html) {
+  if (typeof html !== 'string') return '';
+  const ALLOWED = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DIV', 'P', 'BR', 'H1', 'H2', 'H3', 'SPAN', 'UL', 'OL', 'LI']);
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const walk = (node) => {
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === 1) {
+        const tag = child.tagName.toUpperCase();
+        if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'FORM', 'BASE'].includes(tag)) {
+          child.remove();
+          continue;
+        }
+        walk(child);
+        if (!ALLOWED.has(tag)) {
+          const frag = document.createDocumentFragment();
+          while (child.firstChild) frag.appendChild(child.firstChild);
+          child.replaceWith(frag);
+          continue;
+        }
+        for (const attr of Array.from(child.attributes)) {
+          const name = attr.name.toLowerCase();
+          if (name === 'style') {
+            const safeStyle = attr.value
+              .split(';')
+              .map((p) => p.trim())
+              .filter((p) => /^(text-align|font-weight|font-style|text-decoration|color|background-color|font-family)\s*:/i.test(p) && !/url\(|expression\(/i.test(p))
+              .join('; ');
+            if (safeStyle) child.setAttribute('style', safeStyle);
+            else child.removeAttribute('style');
+          } else {
+            child.removeAttribute(attr.name);
+          }
+        }
+      }
+    }
+  };
+  walk(doc.body);
+  return doc.body.innerHTML;
+}
+
 function markdownToRichHtml(body) {
   if (!body) return '';
   if (!body.includes('<div') && !body.includes('<p') && !body.includes('<h')) {
@@ -422,13 +461,14 @@ function markdownToRichHtml(body) {
       return `<div>${formatInlineMarkdown(line)}</div>`;
     }).join('');
   }
-  return body
+  const formatted = body
     .replace(/<div>\s*###\s+(.*?)<\/div>/gi, '<h3>$1</h3>')
     .replace(/<div>\s*##\s+(.*?)<\/div>/gi, '<h2>$1</h2>')
     .replace(/<div>\s*#\s+(.*?)<\/div>/gi, '<h1>$1</h1>')
     .replace(/\*\*([^*<]+)\*\*/g, '<b>$1</b>')
     .replace(/(?<!\*)\*([^*<]+)\*(?!\*)/g, '<i>$1</i>')
     .replace(/~~([^~<]+)~~/g, '<s>$1</s>');
+  return sanitizeNoteHtml(formatted);
 }
 
 function renderEditor() {

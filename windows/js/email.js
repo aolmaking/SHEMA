@@ -545,28 +545,28 @@ function showConnectionError(errorMsg) {
   if (banner) {
     banner.hidden = false;
     banner.className = 'status-banner error';
-    banner.innerHTML = `
-      <span style="font-size: 14px; flex: none;">⚠️</span>
-      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
-        <span style="font-weight: 600; font-size: calc(11px * var(--fs)); line-height: 1.3;">${parsed.title}</span>
-        <span style="font-size: calc(9.5px * var(--fs)); opacity: 0.85; line-height: 1.35;">${parsed.detail}</span>
-      </div>
-      <div style="display: flex; gap: 4px; align-items: center; flex: none;">
-        <button class="btn small primary" id="bannerFixBtn" style="padding: 3px 9px; font-size: calc(10px * var(--fs)); font-weight: 600;">${parsed.actionLabel}</button>
-      </div>
-    `;
+    const fixBtn = el('button', {
+      class: 'btn small primary',
+      id: 'bannerFixBtn',
+      style: 'padding: 3px 9px; font-size: calc(10px * var(--fs)); font-weight: 600;',
+      text: parsed.actionLabel,
+    });
+    banner.replaceChildren(
+      el('span', { style: 'font-size: 14px; flex: none;', text: '⚠️' }),
+      el('div', { style: 'flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;' },
+        el('span', { style: 'font-weight: 600; font-size: calc(11px * var(--fs)); line-height: 1.3;', text: parsed.title }),
+        el('span', { style: 'font-size: calc(9.5px * var(--fs)); opacity: 0.85; line-height: 1.35;', text: parsed.detail })
+      ),
+      el('div', { style: 'display: flex; gap: 4px; align-items: center; flex: none;' }, fixBtn)
+    );
 
-    $('#bannerFixBtn')?.addEventListener('click', async (e) => {
+    fixBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       if (parsed.type === 'auth' || parsed.type === 'auth_app_pass') {
         window.widgets.win.openSettings('setup-email');
       } else {
-        // Network or timeout: active immediate test and reconnect
-        const btn = $('#bannerFixBtn');
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = 'جارٍ المحاولة…';
-        }
+        fixBtn.disabled = true;
+        fixBtn.textContent = 'جارٍ المحاولة…';
         await doRefresh(true);
       }
     });
@@ -592,7 +592,7 @@ function clearConnectionError() {
   }
   if (banner && banner.classList.contains('error')) {
     banner.hidden = true;
-    banner.innerHTML = '';
+    banner.replaceChildren();
   }
 }
 

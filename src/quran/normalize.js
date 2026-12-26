@@ -81,15 +81,16 @@ const ALLOWED_TAGS = new Set([
 ]);
 
 /** Elements whose *contents* are code, not prose, and must go entirely. */
-const VOID_CONTENT = /<(script|style|iframe|object|embed|noscript)\b[\s\S]*?<\/\1\s*>/gi;
+const VOID_CONTENT = /<(script|style|iframe|object|embed|noscript|svg|math)\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>/gi;
+const UNCLOSED_VOID = /<(script|style|iframe|object|embed|noscript|svg|math)\b[\s\S]*$/gi;
 
 function sanitizeTafsirHtml(html) {
   if (typeof html !== 'string') return '';
   let out = html.replace(VOID_CONTENT, '');
+  out = out.replace(UNCLOSED_VOID, '');
   out = out.replace(/<!--[\s\S]*?-->/g, '');
-  // Keep allowed tags but strip every attribute; drop any other tag entirely
-  // (its text content stays, because only the angle-bracket markup is removed).
-  out = out.replace(/<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (m, slash, tag) => {
+  // Keep allowed tags but strip every attribute (handling quoted '>' inside attrs).
+  out = out.replace(/<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)\b(?:[^>"']|"[^"]*"|'[^']*')*>/g, (_m, slash, tag) => {
     const t = tag.toLowerCase();
     if (!ALLOWED_TAGS.has(t)) return '';
     return `<${slash}${t}>`;
@@ -102,8 +103,9 @@ function htmlToText(html) {
   if (typeof html !== 'string') return '';
   return html
     .replace(VOID_CONTENT, '')
+    .replace(UNCLOSED_VOID, '')
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]*>/g, ' ')
+    .replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, ' ')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')

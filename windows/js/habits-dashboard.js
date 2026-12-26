@@ -1539,10 +1539,13 @@
             notes.forEach(n => {
               const item = document.createElement('div');
               item.className = 'hd-note-item';
-              item.innerHTML = `
-                <span class="hd-note-date">${n.date}</span>
-                <span class="hd-note-text">${n.note}</span>
-              `;
+              const dateSpan = document.createElement('span');
+              dateSpan.className = 'hd-note-date';
+              dateSpan.textContent = String(n.date || '');
+              const textSpan = document.createElement('span');
+              textSpan.className = 'hd-note-text';
+              textSpan.textContent = String(n.note || '');
+              item.append(dateSpan, textSpan);
               notesEl.appendChild(item);
             });
           }
