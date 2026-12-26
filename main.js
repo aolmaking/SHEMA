@@ -1875,27 +1875,31 @@ function toggleWidgetMini(win) {
  * ==================================================================== */
 
 function getFolders() {
-  let folders = settings.get('folders');
-  if (!folders || typeof folders !== 'object') {
-    folders = {};
-    // Migration: check if old single folder exists with >= 2 widgets
-    const oldFolder = settings.get('folder');
-    if (oldFolder && Array.isArray(oldFolder.widgetIds) && oldFolder.widgetIds.length >= 2) {
-      const fid = 'folder_1';
-      folders[fid] = {
-        id: fid,
+  const folders = settings.get('folders');
+  if (folders && typeof folders === 'object') return folders;
+  const oldFolder = settings.get('folder');
+  if (oldFolder && Array.isArray(oldFolder.widgetIds) && oldFolder.widgetIds.length >= 2) {
+    return {
+      folder_1: {
+        id: 'folder_1',
         title: oldFolder.title || 'أدوات مساعدة',
         widgetIds: [...oldFolder.widgetIds],
         quickSlots: [...(oldFolder.quickSlots || oldFolder.widgetIds.slice(0, 3))],
         bounds: widgetSetting('folder')?.bounds || { x: 500, y: 100, width: 144, height: 144 },
         size: widgetSetting('folder')?.size || 's',
-      };
-    }
+      },
+    };
+  }
+  return {};
+}
+
+function pruneFolders() {
+  let folders = settings.get('folders');
+  if (!folders || typeof folders !== 'object') {
+    folders = { ...getFolders() };
     settings.set('folders', folders);
   }
 
-  // Ensure each folder has a valid bounds object without wiping custom sizes
-  // and purge any widgets that are explicitly disabled (visible === false)
   let modified = false;
   for (const [fid, f] of Object.entries(folders)) {
     if (f && typeof f === 'object') {
@@ -1904,7 +1908,7 @@ function getFolders() {
         modified = true;
       }
       if (Array.isArray(f.widgetIds)) {
-        const active = f.widgetIds.filter(wid => {
+        const active = f.widgetIds.filter((wid) => {
           const s = widgetSetting(wid);
           return WIDGETS[wid] ? (s && s.visible !== false) : true;
         });
@@ -1914,7 +1918,7 @@ function getFolders() {
           modified = true;
         } else if (active.length !== f.widgetIds.length) {
           f.widgetIds = active;
-          f.quickSlots = (f.quickSlots || []).filter(w => active.includes(w));
+          f.quickSlots = (f.quickSlots || []).filter((w) => active.includes(w));
           if (!f.quickSlots.length) f.quickSlots = f.widgetIds.slice(0, 3);
           modified = true;
         }
@@ -1927,7 +1931,6 @@ function getFolders() {
   if (modified) {
     settings.set('folders', folders);
   }
-
   return folders;
 }
 
@@ -2238,7 +2241,7 @@ function removeWidgetFromAllFolders(wid) {
 
 /** Synchronize smart folder contents with standalone desktop mini widgets to eliminate duplicates & bloat */
 function syncFolderWithDesktop() {
-  const folders = getFolders();
+  const folders = pruneFolders();
   const allWidgetsInFolders = new Set();
   for (const f of Object.values(folders)) {
     for (const w of (f.widgetIds || [])) {
@@ -3436,18 +3439,21 @@ function registerGestures() {
     let folderLimits = null;
     let fid = null;
     let startMode = null;
+    let itemCount = 6;
     if (isFolder) {
       fid = win._folderId || win._widgetId;
       const f = getFolder(fid);
-      const itemCount = (f && Array.isArray(f.widgetIds)) ? f.widgetIds.length : 6;
+      itemCount = (f && Array.isArray(f.widgetIds)) ? f.widgetIds.length : 6;
       folderLimits = geo.getFolderSmartLimits(itemCount, b.width, b.height, win._isFolderExpanded);
       startMode = folderLimits.mode;
     }
     gestures.set(e.sender.id, {
       kind: 'resize', sx, sy, corner: /^(bl|br|n|s|e|w|ne|nw|se|sw)$/.test(corner) ? corner : 'bl',
       start: b,
+      area: areaFor(b),
       isFolder,
       folderId: fid,
+      itemCount,
       startMode,
       min: isFolder && folderLimits ? folderLimits.min : [minW || 120, minH || 120],
       max: isFolder && folderLimits ? folderLimits.max : [maxW || Infinity, maxH || Infinity],
@@ -3458,19 +3464,17 @@ function registerGestures() {
     const g = gestures.get(e.sender.id);
     const win = senderWindow(e);
     if (!g || g.kind !== 'resize' || !win) return;
-    const area = areaFor(g.start);
+    const area = g.area || areaFor(g.start);
 
     let minLimits = g.min;
     let maxLimits = g.max;
     if (g.isFolder) {
-      const f = getFolder(g.folderId);
-      const itemCount = (f && Array.isArray(f.widgetIds)) ? f.widgetIds.length : 6;
       const corner = g.corner || 'bl';
       const dx = sx - g.sx;
       const dy = sy - g.sy;
       const projW = (corner.includes('w') || corner === 'bl') ? g.start.width - dx : g.start.width + dx;
       const projH = (corner.includes('n')) ? g.start.height - dy : g.start.height + dy;
-      const dynamicLimits = geo.getFolderSmartLimits(itemCount, projW, projH, win._isFolderExpanded, g.startMode);
+      const dynamicLimits = geo.getFolderSmartLimits(g.itemCount, projW, projH, win._isFolderExpanded, g.startMode);
       minLimits = dynamicLimits.min;
       maxLimits = dynamicLimits.max;
     }
