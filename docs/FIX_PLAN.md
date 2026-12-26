@@ -83,16 +83,16 @@ Order by P1 results. Re-measure after each task; revert changes with no measurab
 - [ ] P4.7 Standardize on `shema` in `paths.js` and installer.
 
 ## Phase 5: Crashes and correctness
-- [ ] P5.1 `require('os')`; rename `avoidCollisions` option; `HABIT_EXEMPTED`.
-- [ ] P5.2 `win:showPeek` schemas for every widget; `pomodoro.js` `lang()`; `group:move` handler or removal.
-- [ ] P5.3 Habits: exact undo ledger, real calendar streaks, local-date helper, paired analytics arrays, level-up, single event listener, `stopScheduler()` on quit.
-- [ ] P5.4 (D3) Atlas: real `HabitsManager` API, pass context to Gemini, emit `habit-deleted`, make skills obtainable, one store filename, remove duplicate DOM IDs.
-- [ ] P5.5 Dispatcher: stop at max retries, keep custom recipient, `recurring` naming, one send ledger.
-- [ ] P5.6 Calendar: `00:30`, weekly/monthly/multi-day, persisted sent keys. iCal subscriptions: implement or remove the claim.
-- [ ] P5.7 Classroom: due-time dates, `null` grade, pagination, ID collisions; atomic alarms in `preload.js` without prefix collision; `super-urgent` overlap guard.
-- [ ] P5.8 `settings:set`: allowlist, validation, never re-enable email.
-- [ ] P5.9 Quran/Hadith: throttle cold start, no permanent negative cache, `munkar|shadh` fallback, one date basis, pomodoro across midnight.
-- [ ] P5.10 Folders reject overwriting `id`/`widgetIds`/`bounds`; photo keeps slideshow position and dropped images.
+- [x] P5.1 `require('os')`; rename `avoidCollisions` option; `HABIT_EXEMPTED`.
+- [x] P5.2 `win:showPeek` schemas for every widget; `pomodoro.js` `lang()`; `group:move` handler or removal.
+- [x] P5.3 Habits: exact undo ledger, real calendar streaks, local-date helper, paired analytics arrays, level-up, single event listener, `stopScheduler()` on quit.
+- [x] P5.4 (D3) Atlas: real `HabitsManager` API, pass context to Gemini, emit `habit-deleted`, make skills obtainable, one store filename, remove duplicate DOM IDs. *(D3: Living Atlas only; `atlas-enemies.js` kept on disk untouched and unwired.)*
+- [x] P5.5 Dispatcher: stop at max retries, keep custom recipient, `recurring` naming, one send ledger.
+- [x] P5.6 Calendar: `00:30`, weekly/monthly/multi-day, persisted sent keys. iCal subscriptions: implement or remove the claim. *(iCal verified implemented in `src/core/classroom.js`.)*
+- [x] P5.7 Classroom: due-time dates, `null` grade, pagination, ID collisions; atomic alarms in `preload.js` without prefix collision; `super-urgent` overlap guard.
+- [x] P5.8 `settings:set`: allowlist, validation, never re-enable email.
+- [x] P5.9 Quran/Hadith: throttle cold start, no permanent negative cache, `munkar|shadh` fallback, one date basis, pomodoro across midnight.
+- [x] P5.10 Folders reject overwriting `id`/`widgetIds`/`bounds`; photo keeps slideshow position and dropped images.
 
 ## Phase 6: Architecture
 No behavior changes; one module per commit; re-measure after.
