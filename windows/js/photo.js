@@ -47,7 +47,17 @@ strings({
 let currentConfig = {};
 let folderPhotos = [];
 let folderIndex = 0;
+let currentFolderPath = '';
+let lastPhotoPath = '';
+let droppedVirtualImage = null;
 let slideshowTimer = null;
+
+function stopSlideshow() {
+  if (slideshowTimer) {
+    clearInterval(slideshowTimer);
+    slideshowTimer = null;
+  }
+}
 let isDraggingPan = false;
 let panStartX = 0;
 let panStartY = 0;
@@ -196,6 +206,10 @@ async function handleDrop(e) {
   const file = files[0];
   const filePath = window.widgets?.getPathForFile ? window.widgets.getPathForFile(file) : (file.path || '');
   if (filePath) {
+    droppedVirtualImage = null;
+    stopSlideshow();
+    currentFolderPath = '';
+    lastPhotoPath = filePath;
     await window.widgets.photo.setPath(filePath);
     const imgData = await window.widgets.photo.get(filePath);
     if (imgData && imgData.src) {
@@ -205,9 +219,11 @@ async function handleDrop(e) {
   }
   // Fallback for virtual / browser dropped files
   if (file.type && file.type.startsWith('image/')) {
+    stopSlideshow();
     const reader = new FileReader();
     reader.onload = (evt) => {
-      showImage(evt.target.result, file.name || '');
+      droppedVirtualImage = { src: evt.target.result, name: file.name || '' };
+      showImage(droppedVirtualImage.src, droppedVirtualImage.name);
     };
     reader.readAsDataURL(file);
   }
@@ -220,22 +236,44 @@ async function syncState(settings) {
   applyFit(photoConf.fit || 'cover');
   applyAdjustments(currentConfig);
 
+  const nextFolder = photoConf.mode === 'folder' ? (photoConf.folder || '') : '';
+  const nextPath = photoConf.path || '';
+  const sourceChanged = nextFolder !== currentFolderPath || nextPath !== lastPhotoPath;
+
+  if (droppedVirtualImage && !sourceChanged) {
+    showImage(droppedVirtualImage.src, droppedVirtualImage.name);
+    return;
+  }
+  if (sourceChanged) droppedVirtualImage = null;
+
   if (photoConf.mode === 'folder' && photoConf.folder) {
     const res = await window.widgets.photo.listFolder(photoConf.folder);
     if (res && res.photos && res.photos.length > 0) {
+      const sameFolder = photoConf.folder === currentFolderPath && folderPhotos.length > 0;
+      const prevPhoto = sameFolder ? folderPhotos[folderIndex] : null;
       folderPhotos = res.photos;
-      folderIndex = 0;
-      const initial = await window.widgets.photo.get(folderPhotos[0]);
-      if (initial && initial.src) showImage(initial.src, initial.name);
+      currentFolderPath = photoConf.folder;
+      lastPhotoPath = nextPath;
+      if (sameFolder) {
+        const preservedIdx = prevPhoto ? folderPhotos.indexOf(prevPhoto) : -1;
+        folderIndex = preservedIdx >= 0 ? preservedIdx : Math.min(folderIndex, folderPhotos.length - 1);
+      } else {
+        folderIndex = 0;
+      }
+      const active = await window.widgets.photo.get(folderPhotos[folderIndex]);
+      if (active && active.src) showImage(active.src, active.name);
       setupSlideshow();
       return;
     }
   }
 
   // Single photo mode
+  currentFolderPath = '';
+  lastPhotoPath = nextPath;
   if (photoConf.path) {
     const res = await window.widgets.photo.get(photoConf.path);
     if (res && res.src) {
+      stopSlideshow();
       showImage(res.src, res.name || '');
       $('#prevBtn').hidden = true;
       $('#nextBtn').hidden = true;
@@ -243,6 +281,7 @@ async function syncState(settings) {
     }
   }
 
+  stopSlideshow();
   showImage(null);
 }
 

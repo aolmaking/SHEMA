@@ -4764,7 +4764,21 @@ function registerIpc() {
     const fid = data?.id || win?._folderId || Object.keys(getFolders())[0] || 'folder_1';
     const folders = getFolders();
     const cur = folders[fid] || { id: fid, title: 'أدوات مساعدة', widgetIds: [], quickSlots: [] };
-    const updated = { ...cur, ...(data || {}) };
+    // Reject overwriting protected identity/layout fields (id, widgetIds, bounds)
+    const patch = (data && typeof data === 'object' && !Array.isArray(data)) ? { ...data } : {};
+    delete patch.id;
+    delete patch.widgetIds;
+    delete patch.bounds;
+    delete patch.__proto__;
+    delete patch.constructor;
+    delete patch.prototype;
+    const updated = {
+      ...cur,
+      ...patch,
+      id: cur.id,
+      widgetIds: cur.widgetIds,
+      ...(cur.bounds !== undefined ? { bounds: cur.bounds } : {}),
+    };
     folders[fid] = updated;
     saveFolders(folders);
     broadcast('folder:changed', updated);
