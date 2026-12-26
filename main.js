@@ -5425,32 +5425,70 @@ function registerIpc() {
     }
     return files;
   });
-  ipcMain.handle('email:saveAttachment', async (e, att) => {
+const {
+  sanitizeAttachmentName,
+  isDangerousExtension,
+  isSafeOpenExtension,
+  resolveSafeAttachmentPath,
+  decodeBoundedBase64,
+} = require('./src/core/attachment-guard');
+
+  async function lookupEmailAttachment(req) {
+    if (!req || typeof req !== 'object') throw new Error('Invalid attachment request');
+    const uid = req.uid;
+    const index = Number(req.index);
+    if (uid === undefined || uid === null || !Number.isInteger(index) || index < 0) {
+      throw new Error('Attachment lookup requires valid uid and non-negative integer index');
+    }
+    const msg = await emailEngine.getFullMessage(uid);
+    const atts = Array.isArray(msg?.attachments) ? msg.attachments : [];
+    const att = atts[index];
+    if (!att) throw new Error('Attachment not found');
+    return att;
+  }
+
+  ipcMain.handle('email:saveAttachment', async (e, req) => {
     guardSender(e, EMAIL_SENDERS, 'email:saveAttachment');
+    let att;
+    try {
+      att = await lookupEmailAttachment(req);
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+    const safeName = sanitizeAttachmentName(att.filename);
     const win = senderWindow(e) || windows.get('email');
     const res = await dialog.showSaveDialog(win, {
       title: 'حفظ المرفق',
-      defaultPath: att.filename || 'attachment.dat',
+      defaultPath: safeName,
     });
     if (res.canceled || !res.filePath) return { canceled: true };
     try {
-      const buf = Buffer.from(att.base64, 'base64');
-      fs.writeFileSync(res.filePath, buf);
+      const buf = decodeBoundedBase64(att.base64);
+      await fs.promises.writeFile(res.filePath, buf);
       return { ok: true, path: res.filePath };
     } catch (err) {
       return { ok: false, error: err.message };
     }
   });
-  ipcMain.handle('email:openAttachment', async (e, att) => {
+  ipcMain.handle('email:openAttachment', async (e, req) => {
     guardSender(e, EMAIL_SENDERS, 'email:openAttachment');
     try {
-      const tmpDir = path.join(app.getPath('temp'), 'mirqat-attachments');
-      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
-      const target = path.join(tmpDir, att.filename || 'attachment.dat');
-      const buf = Buffer.from(att.base64, 'base64');
-      fs.writeFileSync(target, buf);
-      shell.openPath(target);
-      return { ok: true, path: target };
+      const att = await lookupEmailAttachment(req);
+      const tmpDir = path.join(app.getPath('temp'), 'shema-attachments');
+      await fs.promises.mkdir(tmpDir, { recursive: true });
+      const { safeName, target } = resolveSafeAttachmentPath(tmpDir, att.filename);
+      if (isDangerousExtension(safeName)) {
+        return { ok: false, blocked: true, error: `تم حظر التشغيل التلقائي لنوع الملف غير الآمن: ${safeName}` };
+      }
+      const buf = decodeBoundedBase64(att.base64);
+      await fs.promises.writeFile(target, buf);
+      if (isSafeOpenExtension(safeName)) {
+        await shell.openPath(target);
+      } else {
+        // Non-allowlisted types are revealed in folder instead of auto-executed.
+        shell.showItemInFolder(target);
+      }
+      return { ok: true, path: target, revealedOnly: !isSafeOpenExtension(safeName) };
     } catch (err) {
       return { ok: false, error: err.message };
     }

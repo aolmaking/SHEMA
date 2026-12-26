@@ -237,7 +237,7 @@ async function openReader(item) {
       // Attachments list
       const atts = detail.attachments || [];
       if (atts.length > 0) {
-        renderAttachments(atts);
+        renderAttachments(atts, item.uid);
       }
     }
   } catch (err) {
@@ -253,7 +253,7 @@ function updateReaderToggleIcon(unread) {
   iconSpan.replaceChildren(icon(unread ? 'check' : 'mail') || icon('check'));
 }
 
-function renderAttachments(atts) {
+function renderAttachments(atts, msgUid) {
   const box = $('#readerAttachmentsBox');
   const list = $('#readerAttachmentsList');
   list.replaceChildren();
@@ -261,7 +261,8 @@ function renderAttachments(atts) {
   box.hidden = false;
   $('#attHeaderTitle').textContent = t('email.attHeader', { n: digits(atts.length) });
 
-  for (const att of atts) {
+  for (let idx = 0; idx < atts.length; idx++) {
+    const att = atts[idx];
     const card = el('div', { class: 'att-card' },
       el('span', { class: 'att-card-icon', text: getFileIcon(att.filename) }),
       el('span', { class: 'att-card-name', text: att.filename, title: att.filename }),
@@ -272,7 +273,7 @@ function renderAttachments(atts) {
         title: 'فتح المرفق فوراً',
         onclick: (e) => {
           e.stopPropagation();
-          window.widgets.email.openAttachment(att);
+          window.widgets.email.openAttachment(msgUid, idx);
         },
       }),
       el('button', {
@@ -281,7 +282,7 @@ function renderAttachments(atts) {
         title: 'حفظ المرفق في مجلد…',
         onclick: (e) => {
           e.stopPropagation();
-          window.widgets.email.saveAttachment(att);
+          window.widgets.email.saveAttachment(msgUid, idx);
         },
       })
     );

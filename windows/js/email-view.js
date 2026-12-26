@@ -249,7 +249,8 @@ function renderMessage(msg) {
     const list = $('#attachmentsList');
     list.replaceChildren();
 
-    for (const att of atts) {
+    for (let idx = 0; idx < atts.length; idx++) {
+      const att = atts[idx];
       const chip = el('div', { class: 'att-chip' },
         el('span', { class: 'att-chip-icon', text: getFileIcon(att.filename) }),
         el('span', { class: 'att-chip-name', text: att.filename, title: att.filename }),
@@ -258,12 +259,12 @@ function renderMessage(msg) {
           el('button', {
             class: 'att-btn',
             text: t('emailView.attOpen'),
-            onclick: () => window.widgets.email.openAttachment(att),
+            onclick: () => window.widgets.email.openAttachment(msg.uid, idx),
           }),
           el('button', {
             class: 'att-btn',
             text: t('emailView.attSave'),
-            onclick: () => window.widgets.email.saveAttachment(att),
+            onclick: () => window.widgets.email.saveAttachment(msg.uid, idx),
           })
         )
       );
