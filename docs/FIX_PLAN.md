@@ -48,17 +48,17 @@ Proposed targets: no main-process block over 16 ms during gestures; no renderer 
 
 ## Phase 2: Performance
 Order by P1 results. Re-measure after each task; revert changes with no measurable gain.
-- [ ] P2.1 `getFolders()` pure; no state mutation or window destroy inside it or per resize frame (`main.js` ~3440).
-- [ ] P2.2 Group drag: `setBounds(b, false)`, toolbar update at most once per frame; throttle `marquee:update`.
-- [ ] P2.3 Snapshot encryption off the gesture path: async `pbkdf2`, same envelope format; sync only at quit if required. Remove the double snapshot in `saveFolders()`.
-- [ ] P2.4 Replace `reg query` `execSync` with async, prefetched at startup.
-- [ ] P2.5 Remove `global.gc()`, `--expose-gc` and global `clearCache()` from `destroyWidget()`.
-- [ ] P2.6 `debugLog`: async, rotated, size-capped. `notes:set`: one atomic write, no plaintext backup copy (keep existing file until verified).
-- [ ] P2.7 CSS, guided by A/B: remove or reduce grain, blur, large shadows, `transition: all`; disable them during drag/resize; pause animations when hidden; honor `prefers-reduced-motion`.
-- [ ] P2.8 Timers: `folder.js` clock per minute; peek clock updates text only and stops when hidden; OpenWA poll only on its tab; spores stop on `document.hidden`; `photo.js` caches rect.
-- [ ] P2.9 Helper windows: create lazily, allow background throttling where safe.
-- [ ] P2.10 Fix listener leaks (`shell.js` ~1220, all `on*` subscriptions) and `gestures` cleanup on window close.
-- [ ] P2.11 `stopOpenWaServer()` async, kill only our own child PID; prevent the double spawn.
+- [x] P2.1 `getFolders()` pure; no state mutation or window destroy inside it or per resize frame (`main.js` ~3440).
+- [x] P2.2 Group drag: `setBounds(b, false)`, toolbar update at most once per frame; throttle `marquee:update`.
+- [x] P2.3 Snapshot encryption off the gesture path: async `pbkdf2`, same envelope format; sync only at quit if required. Remove the double snapshot in `saveFolders()`.
+- [x] P2.4 Replace `reg query` `execSync` with async, prefetched at startup.
+- [x] P2.5 Remove `global.gc()`, `--expose-gc` and global `clearCache()` from `destroyWidget()`.
+- [x] P2.6 `debugLog`: async, rotated, size-capped. `notes:set`: one atomic write, no plaintext backup copy (keep existing file until verified).
+- [x] P2.7 CSS, guided by A/B: remove or reduce grain, blur, large shadows, `transition: all`; disable them during drag/resize; pause animations when hidden; honor `prefers-reduced-motion`.
+- [x] P2.8 Timers: `folder.js` clock per minute; peek clock updates text only and stops when hidden; OpenWA poll only on its tab; spores stop on `document.hidden`; `photo.js` caches rect.
+- [x] P2.9 Helper windows: create lazily, allow background throttling where safe.
+- [x] P2.10 Fix listener leaks (`shell.js` ~1220, all `on*` subscriptions) and `gestures` cleanup on window close.
+- [x] P2.11 `stopOpenWaServer()` async, kill only our own child PID; prevent the double spawn.
 
 ## Phase 3: Security
 - [ ] P3.1 `peek.html`: external script, no `unsafe-inline`, DOM APIs/`textContent` instead of `innerHTML`.
