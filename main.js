@@ -1575,7 +1575,7 @@ function destroyWidget(id) {
 }
 
 function syncWidgetServices() {
-  const isEmailActive = Boolean(widgetSetting('email')?.visible);
+  const isEmailActive = Boolean(widgetSetting('email')?.visible && settings.data?.email?.enabled);
   const isCalendarActive = Boolean(widgetSetting('calendar')?.visible);
   const isTodoActive = Boolean(widgetSetting('todo')?.visible);
   const isQuranActive = Boolean(widgetSetting('quran')?.visible);
@@ -4046,11 +4046,9 @@ function registerIpc() {
       runClassroomBackgroundSync();
     }
     if (clean.email) {
-      if (clean.email.user && clean.email.pass) {
-        clean.email.enabled = true;
-      }
       syncWidgetServices();
-      if (typeof emailEngine !== 'undefined' && emailEngine && clean.email.user && clean.email.pass) {
+      const emailCfg = settings.data?.email || {};
+      if (typeof emailEngine !== 'undefined' && emailEngine && emailCfg.enabled && emailCfg.user && emailCfg.pass) {
         emailEngine.start();
         emailEngine.check().catch(() => { });
       }

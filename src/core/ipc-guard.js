@@ -5,6 +5,26 @@ const { pathToFileURL } = require('url');
 
 const PROTECTED_SETTINGS_KEYS = new Set(['widgets', 'folders', 'initialized', 'layoutVersion', '__proto__', 'constructor', 'prototype']);
 
+const ALLOWED_SETTINGS_KEYS = new Set([
+  'theme', 'accent', 'radius', 'numerals', 'language', 'fontScales', 'glass', 'look',
+  'inspiration', 'todo', 'todoSortBy', 'todoMoveDoneToBottom', 'alwaysOnTop', 'autoStart',
+  'quranIntervalHours', 'tafsir', 'showTranslation', 'translation', 'clock', 'calendar',
+  'pomodoro', 'email', 'browser', 'photo', 'classroom', 'superUrgent', 'whatsapp', 'habits',
+  'widgetStyles', 'folder', 'folderSettings', 'snapToDesktopGrid', 'preventOpenWidgetsOverlap',
+  'eco', 'atlas', 'setupCompleted',
+]);
+
+const SECTION_OBJECT_KEYS = new Set([
+  'fontScales', 'glass', 'look', 'todo', 'clock', 'calendar', 'pomodoro', 'email',
+  'browser', 'photo', 'classroom', 'superUrgent', 'whatsapp', 'habits', 'widgetStyles',
+  'folder', 'folderSettings', 'eco', 'atlas',
+]);
+
+const BOOLEAN_KEYS = new Set([
+  'alwaysOnTop', 'autoStart', 'todoMoveDoneToBottom', 'showTranslation',
+  'snapToDesktopGrid', 'preventOpenWidgetsOverlap', 'setupCompleted',
+]);
+
 /**
  * Returns the lowercase HTML basename if the IPC sender is loaded from inside `windowsDir`.
  * Returns null for any external, tampered, or missing sender URL.
@@ -49,7 +69,21 @@ function sanitizeSettingsPatch(patch) {
   assertPlainObject(patch, 'settings patch');
   const clean = {};
   for (const [k, v] of Object.entries(patch)) {
-    if (PROTECTED_SETTINGS_KEYS.has(k)) continue;
+    if (PROTECTED_SETTINGS_KEYS.has(k) || !ALLOWED_SETTINGS_KEYS.has(k)) continue;
+    if (BOOLEAN_KEYS.has(k) && typeof v !== 'boolean') continue;
+    if (SECTION_OBJECT_KEYS.has(k) && (!v || typeof v !== 'object' || Array.isArray(v))) continue;
+    if (k === 'quranIntervalHours') {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 0.25 || n > 168) continue;
+      clean[k] = n;
+      continue;
+    }
+    if (k === 'radius') {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 0 || n > 64) continue;
+      clean[k] = n;
+      continue;
+    }
     clean[k] = v;
   }
   return clean;
@@ -67,6 +101,7 @@ function isSafeExternalUrl(rawUrl) {
 
 module.exports = {
   PROTECTED_SETTINGS_KEYS,
+  ALLOWED_SETTINGS_KEYS,
   getSenderPage,
   assertSenderPage,
   assertPlainObject,
