@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; img-src 'self' data: https: blob:; frame-src 'self' data: blob:;">
+        content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; img-src 'self' data: blob:; frame-src 'self';">
   <title>البريد الإلكتروني</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/email-view.css">
@@ -173,6 +173,8 @@
     <div class="grip" data-corner="bl"></div>
   </div>
 
+  <script src="vendor/purify.min.js"></script>
+  <script src="js/email-html-frame.js"></script>
   <script src="js/shell.js"></script>
   <script src="js/email-view.js"></script>
 </body>

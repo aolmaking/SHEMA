@@ -23,5 +23,10 @@
   "private": true,
   "devDependencies": {
     "electron": "44.5.1"
+  },
+  "dependencies": {
+    "dompurify": "3.5.2",
+    "imapflow": "2.15.2",
+    "nodemailer": "11.4.0"
   }
 }

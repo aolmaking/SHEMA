@@ -135,15 +135,7 @@ function getFileIcon(filename = '') {
 }
 
 function sanitizeHtml(rawHtml) {
-  if (!rawHtml) return '';
-  return rawHtml
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<iframe[^>]*>[\s\S]*?<\/iframe>/gi, '')
-    .replace(/<link[^>]*>/gi, '')
-    .replace(/<meta[^>]*>/gi, '')
-    .replace(/\son\w+="[^"]*"/gi, '')
-    .replace(/\son\w+='[^']*'/gi, '')
-    .replace(/javascript:/gi, '');
+  return window.EmailSafeRender.sanitizeEmailHtml(rawHtml);
 }
 
 /* ==================================================================== *
@@ -278,11 +270,7 @@ function renderMessage(msg) {
   const bodyEl = $('#emailBody');
   if (msg.html && msg.html.trim()) {
     bodyEl.className = 'email-body-content html-view';
-    bodyEl.innerHTML = sanitizeHtml(msg.html);
-    bodyEl.querySelectorAll('a').forEach(link => {
-      link.setAttribute('target', '_blank');
-      link.setAttribute('rel', 'noopener noreferrer');
-    });
+    window.EmailSafeRender.renderSandboxedEmailHtml(bodyEl, msg.html, { allowRemoteImages: false });
   } else if (msg.text && msg.text.trim()) {
     bodyEl.className = 'email-body-content';
     bodyEl.textContent = msg.text;

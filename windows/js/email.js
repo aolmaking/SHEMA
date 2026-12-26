@@ -154,17 +154,9 @@ function getFileIcon(filename = '') {
   return '📎';
 }
 
-/** Sanitize and safely format email HTML content */
+/** Sanitize email HTML via DOMPurify (shared EmailSafeRender helper). */
 function sanitizeHtml(rawHtml) {
-  if (!rawHtml) return '';
-  return rawHtml
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<iframe[^>]*>[\s\S]*?<\/iframe>/gi, '')
-    .replace(/<link[^>]*>/gi, '')
-    .replace(/<meta[^>]*>/gi, '')
-    .replace(/\son\w+="[^"]*"/gi, '')
-    .replace(/\son\w+='[^']*'/gi, '')
-    .replace(/javascript:/gi, '');
+  return window.EmailSafeRender.sanitizeEmailHtml(rawHtml);
 }
 
 /* ==================================================================== *
@@ -224,12 +216,7 @@ async function openReader(item) {
     if (detail) {
       // Body content
       if (detail.html && detail.html.trim()) {
-        const clean = sanitizeHtml(detail.html);
-        $('#readerBody').innerHTML = clean;
-        $('#readerBody').querySelectorAll('a').forEach(link => {
-          link.setAttribute('target', '_blank');
-          link.setAttribute('rel', 'noopener noreferrer');
-        });
+        window.EmailSafeRender.renderSandboxedEmailHtml($('#readerBody'), detail.html, { allowRemoteImages: false });
       } else {
         $('#readerBody').textContent = detail.text || item.snippet || item.subject || '';
       }
