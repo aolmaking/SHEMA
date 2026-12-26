@@ -3940,6 +3940,50 @@ const WIDGET_SETTINGS_SENDERS = [
 function registerIpc() {
   ipcMain.handle('settings:get', () => publicSettings());
 
+  ipcMain.handle('clock:setAlarmForTask', (e, { task, timeStr, days, repeat, reminderId } = {}) => {
+    guardSender(e, WIDGET_SETTINGS_SENDERS, 'clock:setAlarmForTask');
+    if (!task || !task.id) return null;
+    const clockCfg = { ...(settings.get('clock', {}) || {}) };
+    const curAlarms = [...(Array.isArray(clockCfg.alarms) ? clockCfg.alarms : [])];
+    const targetId = reminderId ? `alarm_task_${task.id}_${reminderId}` : `alarm_task_${task.id}`;
+    const existingIdx = curAlarms.findIndex((a) => a.id === targetId || (!reminderId && a.taskId === task.id));
+    const newAlarm = {
+      id: existingIdx >= 0 ? curAlarms[existingIdx].id : targetId,
+      time: String(timeStr || '09:00'),
+      label: task.text ? String(task.text).slice(0, 48) : 'منبه مهمة',
+      days: Array.isArray(days) && days.length ? days : [0, 1, 2, 3, 4, 5, 6],
+      enabled: true,
+      repeat: repeat || 'once',
+      taskId: task.id,
+      reminderId: reminderId || null,
+      taskTitle: task.text || '',
+      lastTriggeredDate: null,
+    };
+    if (existingIdx >= 0) curAlarms[existingIdx] = newAlarm;
+    else curAlarms.unshift(newAlarm);
+    clockCfg.alarms = curAlarms;
+    settings.set('clock', clockCfg);
+    broadcast('settings:changed', publicSettings());
+    return newAlarm;
+  });
+
+  ipcMain.handle('clock:removeAlarmForTask', (e, { taskId, reminderId } = {}) => {
+    guardSender(e, WIDGET_SETTINGS_SENDERS, 'clock:removeAlarmForTask');
+    if (!taskId) return false;
+    const clockCfg = { ...(settings.get('clock', {}) || {}) };
+    const exactId = `alarm_task_${taskId}`;
+    const prefix = `alarm_task_${taskId}_`;
+    clockCfg.alarms = (Array.isArray(clockCfg.alarms) ? clockCfg.alarms : []).filter((a) => {
+      if (reminderId) {
+        return a.id !== `${prefix}${reminderId}` && a.reminderId !== reminderId;
+      }
+      return a.taskId !== taskId && a.id !== exactId && !String(a.id || '').startsWith(prefix);
+    });
+    settings.set('clock', clockCfg);
+    broadcast('settings:changed', publicSettings());
+    return true;
+  });
+
   ipcMain.handle('settings:set', (e, patch) => {
     guardSender(e, WIDGET_SETTINGS_SENDERS, 'settings:set');
     const before = { ...settings.data };

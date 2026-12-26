@@ -44,42 +44,10 @@ contextBridge.exposeInMainWorld('widgets', {
       const s = await ipcRenderer.invoke('settings:get');
       return s?.clock?.alarms || [];
     },
-    setAlarmForTask: async (task, timeStr, days = [0, 1, 2, 3, 4, 5, 6], repeat = 'once', reminderId = null) => {
-      const s = await ipcRenderer.invoke('settings:get');
-      const curAlarms = [...(s?.clock?.alarms || [])];
-      const targetId = reminderId ? `alarm_task_${task.id}_${reminderId}` : `alarm_task_${task.id}`;
-      const existingIdx = curAlarms.findIndex((a) => a.id === targetId || (!reminderId && a.taskId === task.id));
-      const newAlarm = {
-        id: existingIdx >= 0 ? curAlarms[existingIdx].id : targetId,
-        time: timeStr,
-        label: task.text ? task.text.slice(0, 48) : 'منبه مهمة',
-        days: days && days.length ? days : [0, 1, 2, 3, 4, 5, 6],
-        repeat: repeat || 'once',
-        enabled: true,
-        taskId: task.id,
-        reminderId: reminderId || null,
-        taskTitle: task.text || '',
-        lastTriggeredDate: null,
-      };
-      if (existingIdx >= 0) {
-        curAlarms[existingIdx] = newAlarm;
-      } else {
-        curAlarms.unshift(newAlarm);
-      }
-      await ipcRenderer.invoke('settings:set', { clock: { alarms: curAlarms } });
-      return newAlarm;
-    },
-    removeAlarmForTask: async (taskId, reminderId = null) => {
-      const s = await ipcRenderer.invoke('settings:get');
-      const curAlarms = (s?.clock?.alarms || []).filter((a) => {
-        if (reminderId) {
-          return a.id !== `alarm_task_${taskId}_${reminderId}` && a.reminderId !== reminderId;
-        }
-        return a.taskId !== taskId && !a.id.startsWith(`alarm_task_${taskId}`);
-      });
-      await ipcRenderer.invoke('settings:set', { clock: { alarms: curAlarms } });
-      return true;
-    },
+    setAlarmForTask: (task, timeStr, days = [0, 1, 2, 3, 4, 5, 6], repeat = 'once', reminderId = null) =>
+      ipcRenderer.invoke('clock:setAlarmForTask', { task, timeStr, days, repeat, reminderId }),
+    removeAlarmForTask: (taskId, reminderId = null) =>
+      ipcRenderer.invoke('clock:removeAlarmForTask', { taskId, reminderId }),
     onAlarmsChange: (fn) => on('settings:changed', (s) => {
       if (s?.clock?.alarms) fn(s.clock.alarms);
     }),

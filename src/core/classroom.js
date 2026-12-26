@@ -498,31 +498,45 @@ class ClassroomEngine {
   }
 
   /**
-   * Fetch active enrolled courses
+   * Fetch active enrolled courses (paginated)
    */
   async getCourses() {
     const token = await this.getValidToken();
-    const url = 'https://classroom.googleapis.com/v1/courses?studentId=me&courseStates=ACTIVE';
-    const res = await requestJson(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!res.ok) throw new Error(res.data?.error?.message || `فشل جلب المواد: ${res.status}`);
-    return res.data?.courses || [];
+    const out = [];
+    let pageToken = '';
+    for (let page = 0; page < 20; page++) {
+      const suffix = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '';
+      const url = `https://classroom.googleapis.com/v1/courses?studentId=me&courseStates=ACTIVE${suffix}`;
+      const res = await requestJson(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(res.data?.error?.message || `فشل جلب المواد: ${res.status}`);
+      if (Array.isArray(res.data?.courses)) out.push(...res.data.courses);
+      pageToken = res.data?.nextPageToken || '';
+      if (!pageToken) break;
+    }
+    return out;
   }
 
   /**
-   * Fetch coursework for a course
+   * Fetch coursework for a course (paginated)
    */
   async getCourseWork(courseId) {
     const token = await this.getValidToken();
-    const url = `https://classroom.googleapis.com/v1/courses/${encodeURIComponent(courseId)}/courseWork?courseWorkStates=PUBLISHED`;
-    const res = await requestJson(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!res.ok) throw new Error(res.data?.error?.message || `فشل جلب التكليفات: ${res.status}`);
-    return res.data?.courseWork || [];
+    const out = [];
+    let pageToken = '';
+    for (let page = 0; page < 20; page++) {
+      const suffix = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '';
+      const url = `https://classroom.googleapis.com/v1/courses/${encodeURIComponent(courseId)}/courseWork?courseWorkStates=PUBLISHED${suffix}`;
+      const res = await requestJson(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(res.data?.error?.message || `فشل جلب التكليفات: ${res.status}`);
+      if (Array.isArray(res.data?.courseWork)) out.push(...res.data.courseWork);
+      pageToken = res.data?.nextPageToken || '';
+      if (!pageToken) break;
+    }
+    return out;
   }
 
   /**
@@ -542,7 +556,7 @@ class ClassroomEngine {
       const list = res.data?.studentSubmissions || [];
       if (!list.length) return null;
       // Prefer turned in, returned, or graded submission if multiple exist
-      const submitted = list.find((s) => s.state === 'TURNED_IN' || s.state === 'RETURNED' || s.assignedGrade !== undefined || s.draftGrade !== undefined);
+      const submitted = list.find((s) => s.state === 'TURNED_IN' || s.state === 'RETURNED' || s.assignedGrade != null || s.draftGrade != null);
       return submitted || list[0] || null;
     } catch {
       return null;
@@ -770,8 +784,9 @@ class ClassroomEngine {
     for (const a of assignments) {
       if (!a.deadline) continue;
       if (isCourseHidden(null, a.title, hiddenCourses)) continue;
-      const taskId = `ical_${a.title.slice(0, 30).replace(/\s+/g, '_')}`;
-      const exists = items.some((t) => t.id === taskId || t.text === a.title);
+      const idHash = crypto.createHash('sha256').update(`${a.title}|${a.deadline || ''}`).digest('hex').slice(0, 12);
+      const taskId = `ical_${idHash}`;
+      const exists = items.some((t) => t.id === taskId);
       if (!exists) {
         const localDate = toLocalDateString(a.deadline);
         items.unshift({
@@ -839,7 +854,7 @@ class ClassroomEngine {
     }
 
     const state = task.classroom.state;
-    const isSubmitted = state === 'TURNED_IN' || state === 'RETURNED' || task.classroom.assignedGrade !== undefined || task.classroom.draftGrade !== undefined;
+    const isSubmitted = state === 'TURNED_IN' || state === 'RETURNED' || task.classroom.assignedGrade != null || task.classroom.draftGrade != null;
 
     if (isSubmitted) {
       return { allowed: true };

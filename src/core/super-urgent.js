@@ -113,49 +113,56 @@ class SuperUrgentMonitor extends EventEmitter {
   }
 
   /**
-   * Run evaluation cycle
+   * Run evaluation cycle (non-overlapping)
    */
   async evaluate(now = Date.now()) {
-    const cfg = this.config();
-    const urgentList = this.checkUrgentTasks(now);
+    if (this._evaluating) return [];
+    this._evaluating = true;
+    try {
+      const cfg = this.config();
+      const urgentList = this.checkUrgentTasks(now);
 
-    const desktopIntervalMs = cfg.desktopIntervalMinutes * 60 * 1000;
-    const desktopAlerts = [];
+      const desktopIntervalMs = cfg.desktopIntervalMinutes * 60 * 1000;
+      const desktopAlerts = [];
 
-    for (const { task, deadline, msRemaining } of urgentList) {
-      // 1. Check desktop notification frequency
-      const lastNotify = this.lastDesktopNotify.get(task.id) || 0;
-      if (now - lastNotify >= desktopIntervalMs) {
-        this.lastDesktopNotify.set(task.id, now);
-        desktopAlerts.push({ task, deadline, msRemaining });
-      }
+      for (const { task, deadline, msRemaining } of urgentList) {
+        // 1. Check desktop notification frequency
+        const lastNotify = this.lastDesktopNotify.get(task.id) || 0;
+        if (now - lastNotify >= desktopIntervalMs) {
+          this.lastDesktopNotify.set(task.id, now);
+          desktopAlerts.push({ task, deadline, msRemaining });
+        }
 
-      // 2. WhatsApp notification
-      if (cfg.whatsapp?.enabled && this.whatsapp) {
-        try {
-          await this.whatsapp.notifySuperUrgent(task, deadline, this.getSettings());
-        } catch {
-          // WhatsApp network failure does not disrupt the app
+        // 2. WhatsApp notification
+        if (cfg.whatsapp?.enabled && this.whatsapp) {
+          try {
+            await this.whatsapp.notifySuperUrgent(task, deadline, this.getSettings());
+          } catch {
+            // WhatsApp network failure does not disrupt the app
+          }
         }
       }
+
+      if (desktopAlerts.length > 0) {
+        this.emit('desktop-alerts', desktopAlerts);
+      }
+
+      this.emit('state', {
+        activeUrgentIds: urgentList.map((u) => u.task.id),
+        urgentList,
+      });
+
+      return urgentList;
+    } finally {
+      this._evaluating = false;
     }
-
-    if (desktopAlerts.length > 0) {
-      this.emit('desktop-alerts', desktopAlerts);
-    }
-
-    this.emit('state', {
-      activeUrgentIds: urgentList.map((u) => u.task.id),
-      urgentList,
-    });
-
-    return urgentList;
   }
 
   start(intervalMs = 30000) {
     this.stop();
     this.evaluate();
     this.timer = setInterval(() => this.evaluate(), intervalMs);
+    if (this.timer.unref) this.timer.unref();
   }
 
   stop() {
