@@ -5494,6 +5494,10 @@ const {
     }
   });
 
+  const { createPhotoGuard } = require('./src/core/photo-guard');
+  const photoGuard = createPhotoGuard();
+  photoGuard.seedFromSettings(settings.get('photo', {}));
+
   /* ---- photo ---- */
   ipcMain.handle('photo:pick', async (e) => {
     guardSender(e, PHOTO_SENDERS, 'photo:pick');
@@ -5503,12 +5507,12 @@ const {
       title: T('photo.pick') || 'Choose Photo',
       defaultPath,
       filters: [
-        { name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg', 'avif', 'jfif', 'ico', 'tiff'] },
-        { name: 'All Files', extensions: ['*'] },
+        { name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'jfif', 'ico', 'tiff'] },
       ],
       properties: ['openFile'],
     });
     if (res.canceled || !res.filePaths.length) return null;
+    if (!photoGuard.approveFile(res.filePaths[0])) return null;
     return { path: res.filePaths[0] };
   });
 
@@ -5522,30 +5526,23 @@ const {
       properties: ['openDirectory'],
     });
     if (res.canceled || !res.filePaths.length) return null;
+    photoGuard.approveFolder(res.filePaths[0]);
     return { folder: res.filePaths[0] };
   });
 
   ipcMain.handle('photo:setPath', (e, filePath) => {
     guardSender(e, PHOTO_SENDERS, 'photo:setPath');
-    if (!filePath) return false;
+    if (!filePath || !photoGuard.isFileApproved(filePath)) return false;
     const cur = settings.get('photo', {});
-    settings.merge({ photo: { ...cur, mode: 'single', path: filePath } });
+    settings.merge({ photo: { ...cur, mode: 'single', path: path.resolve(filePath) } });
     broadcast('settings:changed', publicSettings());
     return true;
   });
 
   ipcMain.handle('photo:get', async (e, filePath) => {
     guardSender(e, PHOTO_SENDERS, 'photo:get');
-    if (!filePath || !fs.existsSync(filePath)) return null;
     try {
-      const ext = path.extname(filePath).toLowerCase().replace('.', '');
-      const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
-      const buf = fs.readFileSync(filePath);
-      return {
-        src: `data:${mime};base64,${buf.toString('base64')}`,
-        name: path.basename(filePath),
-        path: filePath,
-      };
+      return await photoGuard.readPhotoAsync(filePath);
     } catch {
       return null;
     }
@@ -5553,14 +5550,8 @@ const {
 
   ipcMain.handle('photo:listFolder', async (e, folderPath) => {
     guardSender(e, PHOTO_SENDERS, 'photo:listFolder');
-    if (!folderPath || !fs.existsSync(folderPath)) return { photos: [] };
     try {
-      const validExts = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.svg', '.avif']);
-      const files = fs.readdirSync(folderPath);
-      const photos = files
-        .filter((f) => validExts.has(path.extname(f).toLowerCase()))
-        .map((f) => path.join(folderPath, f));
-      return { photos };
+      return await photoGuard.listFolderAsync(folderPath);
     } catch {
       return { photos: [] };
     }
