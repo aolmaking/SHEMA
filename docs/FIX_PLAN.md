@@ -31,11 +31,11 @@ Where line numbers differ, trust VERIFICATION.md, then re-check the code.
 | D5 | Glass look vs speed | Accept less blur, grain and animation if measurements justify it |
 
 ## Phase 0: Safety net and containment
-- [ ] P0.1 Zip the repo, both `%APPDATA%` folders and the OpenWA-Server folder (outside the repo). Verify the zip opens. The zip holds secrets: keep it private.
-- [ ] P0.2 (Ahmed) Stop the OpenWA `node.exe`; disable the email widget and do not open attachments from the app until Phase 3 is merged.
-- [ ] P0.3 Commit the 3 uncommitted files on a `wip` branch (with approval). Create the fix worktree from it.
-- [ ] P0.4 Add `electron@44.5.1` as devDependency and a lockfile. Accept: fresh clone runs `npm install && npm start`.
-- [ ] P0.5 Copy the audit and verification reports into `docs/audit/`. Do not push them while the holes are open (public repo).
+- [x] P0.1 Zip the repo, both `%APPDATA%` folders and the OpenWA-Server folder (outside the repo). Verify the zip opens. The zip holds secrets: keep it private.
+- [x] P0.2 (Ahmed) Stop the OpenWA `node.exe`; disable the email widget and do not open attachments from the app until Phase 3 is merged. *(Both `MirqatWidgets.exe` and OpenWA `node.exe` stopped; keep Email disabled & avoid attachments in installed app until Phase 3.)*
+- [x] P0.3 Commit the 3 uncommitted files on a `wip` branch (with approval). Create the fix worktree from it.
+- [x] P0.4 Add `electron@44.5.1` as devDependency and a lockfile. Accept: fresh clone runs `npm install && npm start`.
+- [x] P0.5 Copy the audit and verification reports into `docs/audit/`. Do not push them while the holes are open (public repo).
 
 ## Phase 1: Performance baseline
 - [ ] P1.1 Temporary in-memory probes (no sync writes): event-loop delay, IPC calls/sec, renderer long tasks, GPU feature status.
