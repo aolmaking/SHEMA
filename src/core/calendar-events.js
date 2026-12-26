@@ -289,9 +289,94 @@ function parseTimeParts(str) {
   if (!str) return { h: 9, m: 0 };
   const idx = str.indexOf(':');
   if (idx === -1) return { h: 9, m: 0 };
-  const h = parseInt(str.slice(0, idx), 10) || 9;
-  const m = parseInt(str.slice(idx + 1), 10) || 0;
+  const rawH = parseInt(str.slice(0, idx), 10);
+  const rawM = parseInt(str.slice(idx + 1), 10);
+  const h = Number.isInteger(rawH) && rawH >= 0 && rawH <= 23 ? rawH : 9;
+  const m = Number.isInteger(rawM) && rawM >= 0 && rawM <= 59 ? rawM : 0;
   return { h, m };
+}
+
+function daysInMonth(year, month1Based) {
+  return new Date(year, month1Based, 0).getDate();
+}
+
+/**
+ * Returns local Date occurrences of an event that fall around `nowTs` within `windowMs`.
+ * Supports one-time, yearly (clamping Feb 29), monthly (clamping day 31 -> last day of month),
+ * weekly, and multi-day spans (endDate >= date). Unified field name: `recurring` (legacy `recurrence`).
+ */
+function resolveEventOccurrenceDates(event, nowTs = Date.now(), windowMs = 48 * 3600000) {
+  if (!event || !event.date) return [];
+  const parts = parseDateParts(event.date);
+  if (!parts) return [];
+  const { y: ey, m: em, d: ed } = parts;
+  const { h: eventHour, m: eventMinute } = parseTimeParts(event.time);
+  const rec = event.recurring || event.recurrence || '';
+  const results = [];
+  const seen = new Set();
+
+  const pushDate = (y, m1, d) => {
+    const dt = new Date(y, m1 - 1, d, eventHour, eventMinute, 0, 0);
+    const key = `${y}-${m1}-${d}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      results.push(dt);
+    }
+  };
+
+  // Multi-day span (each day in range)
+  if (event.endDate && event.endDate >= event.date && !rec) {
+    const endParts = parseDateParts(event.endDate);
+    if (endParts) {
+      const cur = new Date(ey, em - 1, ed, eventHour, eventMinute, 0, 0);
+      const end = new Date(endParts.y, endParts.m - 1, endParts.d, eventHour, eventMinute, 0, 0);
+      const rangeStart = nowTs - windowMs - 4 * 86400000;
+      const rangeEnd = nowTs + 4 * 86400000;
+      let guard = 0;
+      while (cur <= end && guard++ < 366) {
+        if (cur.getTime() >= rangeStart && cur.getTime() <= rangeEnd) {
+          pushDate(cur.getFullYear(), cur.getMonth() + 1, cur.getDate());
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      return results;
+    }
+  }
+
+  const now = new Date(nowTs);
+  if (rec === 'yearly') {
+    for (const dy of [-1, 0, 1]) {
+      const y = now.getFullYear() + dy;
+      const d = Math.min(ed, daysInMonth(y, em));
+      pushDate(y, em, d);
+    }
+    return results;
+  }
+
+  if (rec === 'monthly') {
+    for (const dm of [-1, 0, 1]) {
+      const ref = new Date(now.getFullYear(), now.getMonth() + dm, 1);
+      const y = ref.getFullYear();
+      const m1 = ref.getMonth() + 1;
+      const d = Math.min(ed, daysInMonth(y, m1));
+      pushDate(y, m1, d);
+    }
+    return results;
+  }
+
+  if (rec === 'weekly') {
+    const origDow = new Date(ey, em - 1, ed).getDay();
+    for (let dd = -7; dd <= 7; dd++) {
+      const ref = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dd);
+      if (ref.getDay() === origDow) {
+        pushDate(ref.getFullYear(), ref.getMonth() + 1, ref.getDate());
+      }
+    }
+    return results;
+  }
+
+  pushDate(ey, em, ed);
+  return results;
 }
 
 class CalendarEventsManager extends EventEmitter {
@@ -306,8 +391,17 @@ class CalendarEventsManager extends EventEmitter {
     this.getSettings = getSettings || (() => ({}));
     this.whatsapp = whatsappDispatcher;
     this.timer = null;
-    /** @type {Set<string>} Set of dispatch keys (e.g. `${eventId}_${dateKey}_${timing}`) to avoid double-sending */
-    this.sentKeys = new Set();
+    /** @type {Set<string>} Persisted set of dispatch keys to avoid double-sending across restarts */
+    const saved = this.store.get('sentKeys', []);
+    this.sentKeys = new Set(Array.isArray(saved) ? saved : []);
+  }
+
+  _persistSentKeys() {
+    const arr = Array.from(this.sentKeys);
+    const trimmed = arr.length > 500 ? arr.slice(-500) : arr;
+    this.sentKeys = new Set(trimmed);
+    this.store.set('sentKeys', trimmed);
+    if (this.store.flush) this.store.flush();
   }
 
   all() {
@@ -398,13 +492,16 @@ class CalendarEventsManager extends EventEmitter {
     if (!parts) return false;
     const { y: ey, m: em, d: ed } = parts;
 
-    if (event.recurring === 'yearly') {
-      return em === tm && ed === td;
+    const rec = event.recurring || event.recurrence || '';
+    if (rec === 'yearly') {
+      const clampedDay = Math.min(ed, daysInMonth(ty, em));
+      return em === tm && clampedDay === td;
     }
-    if (event.recurring === 'monthly') {
-      return ed === td;
+    if (rec === 'monthly') {
+      const clampedDay = Math.min(ed, daysInMonth(ty, tm));
+      return clampedDay === td;
     }
-    if (event.recurring === 'weekly') {
+    if (rec === 'weekly') {
       const origDayOfWeek = new Date(ey, em - 1, ed).getDay();
       return targetDate.getDay() === origDayOfWeek;
     }
@@ -416,52 +513,44 @@ class CalendarEventsManager extends EventEmitter {
    * @param {number} [nowTs]
    */
   async evaluate(nowTs = Date.now()) {
-    const now = new Date(nowTs);
     const s = this.getSettings() || {};
     const waCfg = s.whatsapp || {};
     const events = this.all();
     const alertsToFire = [];
-
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth() + 1;
-    const currentDay = now.getDate();
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
+    let sentKeysDirty = false;
 
     for (const ev of events) {
       if (!ev.date) continue;
       const waSetting = ev.whatsapp || {};
       if (waSetting.enabled === false) continue;
 
-      const parts = parseDateParts(ev.date);
-      if (!parts) continue;
-      const { y: ey, m: em, d: ed } = parts;
-      let targetYear = ey;
-      if (ev.recurring === 'yearly') {
-        targetYear = currentYear;
-      }
-
-      const eventDate = new Date(targetYear, em - 1, ed);
-      const { h: eventHour, m: eventMinute } = parseTimeParts(ev.time);
-      eventDate.setHours(eventHour, eventMinute, 0, 0);
-
+      const occurrences = resolveEventOccurrenceDates(ev, nowTs, 3 * 3600000);
       const timings = getEventTimings(ev);
 
-      for (const timing of timings) {
-        const notifyTime = calculateNotifyTime(eventDate, timing, waSetting);
-        const notifyTs = notifyTime.getTime();
-        const diffMs = nowTs - notifyTs;
+      for (const eventDate of occurrences) {
+        const oy = eventDate.getFullYear();
+        const om = eventDate.getMonth() + 1;
+        const od = eventDate.getDate();
 
-        // Eligible to fire if we are within a 3-hour window after the scheduled notification time
-        if (diffMs >= 0 && diffMs < 3 * 3600000) {
-          const sendKey = `${ev.id}_${targetYear}_${em}_${ed}_${timing}`;
-          if (!this.sentKeys.has(sendKey)) {
-            this.sentKeys.add(sendKey);
-            alertsToFire.push({ event: ev, targetDate: eventDate, timing });
+        for (const timing of timings) {
+          const notifyTime = calculateNotifyTime(eventDate, timing, waSetting);
+          const notifyTs = notifyTime.getTime();
+          const diffMs = nowTs - notifyTs;
+
+          // Eligible to fire if we are within a 3-hour window after the scheduled notification time
+          if (diffMs >= 0 && diffMs < 3 * 3600000) {
+            const sendKey = `${ev.id}_${oy}_${om}_${od}_${timing}`;
+            if (!this.sentKeys.has(sendKey)) {
+              this.sentKeys.add(sendKey);
+              sentKeysDirty = true;
+              alertsToFire.push({ event: ev, targetDate: eventDate, timing });
+            }
           }
         }
       }
     }
+
+    if (sentKeysDirty) this._persistSentKeys();
 
     // Fire notifications and send WhatsApp messages
     for (const { event, targetDate } of alertsToFire) {
@@ -554,6 +643,7 @@ class CalendarEventsManager extends EventEmitter {
     this.stop();
     this.evaluate();
     this.timer = setInterval(() => this.evaluate(), intervalMs);
+    if (this.timer.unref) this.timer.unref();
   }
 
   stop() {
@@ -570,5 +660,7 @@ module.exports = {
   buildEventWhatsAppMessage,
   getEventTimings,
   calculateNotifyTime,
+  parseTimeParts,
+  resolveEventOccurrenceDates,
   CalendarEventsManager,
 };

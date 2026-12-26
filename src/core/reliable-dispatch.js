@@ -17,7 +17,7 @@ const { EventEmitter } = require('events');
 const { getTaskDeadline } = require('./super-urgent');
 const { isTaskCourseHidden } = require('./classroom');
 const { buildSuperUrgentMessage, sendOpenWaMessage, sendCallMeBotMessage, parsePhoneNumbers } = require('./whatsapp');
-const { buildEventWhatsAppMessage, formatEventDateTime, getEventTimings, calculateNotifyTime } = require('./calendar-events');
+const { buildEventWhatsAppMessage, formatEventDateTime, getEventTimings, calculateNotifyTime, resolveEventOccurrenceDates } = require('./calendar-events');
 
 const MAX_CATCHUP_WINDOW_MS = 48 * 3600 * 1000; // 48 hours back
 const MAX_RETRIES = 10;
@@ -392,61 +392,52 @@ class ReliableDispatcher extends EventEmitter {
         // Plan forward commands
         this.planCalendarEventAlerts(ev);
 
-        const [ey, em, ed] = ev.date.split('-').map(Number);
-        const currentYear = new Date(now).getFullYear();
-        const rec = ev.recurring || ev.recurrence || '';
-        let targetYear = ey;
-        if (rec === 'yearly') targetYear = currentYear;
-
-        const eventDate = new Date(targetYear, em - 1, ed);
-        let eventHour = 9;
-        let eventMinute = 0;
-        if (ev.time && /^\d{1,2}:\d{2}$/.test(ev.time)) {
-          const [th, tm] = ev.time.split(':').map(Number);
-          eventHour = Number.isInteger(th) && th >= 0 && th <= 23 ? th : 9;
-          eventMinute = Number.isInteger(tm) && tm >= 0 && tm <= 59 ? tm : 0;
-        }
-        eventDate.setHours(eventHour, eventMinute, 0, 0);
-
+        const occurrences = resolveEventOccurrenceDates(ev, now, MAX_CATCHUP_WINDOW_MS);
         const timings = getEventTimings(ev);
 
-        for (const timing of timings) {
-          const notifyTime = calculateNotifyTime(eventDate, timing, evWa);
-          const notifyTs = notifyTime.getTime();
-          const diffMs = now - notifyTs;
+        for (const eventDate of occurrences) {
+          const oy = eventDate.getFullYear();
+          const om = eventDate.getMonth() + 1;
+          const od = eventDate.getDate();
 
-          // If the scheduled trigger has passed and is within the 48-hour catch-up window
-          if (diffMs >= 0 && diffMs < MAX_CATCHUP_WINDOW_MS) {
-            const alertKey = `cal_${ev.id}_${targetYear}_${em}_${ed}_${timing}`;
+          for (const timing of timings) {
+            const notifyTime = calculateNotifyTime(eventDate, timing, evWa);
+            const notifyTs = notifyTime.getTime();
+            const diffMs = now - notifyTs;
 
-            if (!this.isTerminal(alertKey)) {
-              const isLate = diffMs > 30 * 60 * 1000; // Passed by >30 mins
-              let msg = buildEventWhatsAppMessage(ev, s, isEn ? 'en' : 'ar');
-              if (isLate) {
-                const prefix = isEn
-                  ? '📅 *[EVENT CATCH-UP REMINDER]* (Delivered upon system wake/start):\n\n'
-                  : '📅 *[تنبيه استدراك لمناسبة سابقة]* (تم الإرسال فور تشغيل أو استيقاظ النظام):\n\n';
-                msg = prefix + msg;
-              }
+            // If the scheduled trigger has passed and is within the 48-hour catch-up window
+            if (diffMs >= 0 && diffMs < MAX_CATCHUP_WINDOW_MS) {
+              const alertKey = `cal_${ev.id}_${oy}_${om}_${od}_${timing}`;
 
-              const calRecipient = evWa.recipient ||
-                ((waCfg.routes?.calendarEvents?.useCustom && waCfg.routes?.calendarEvents?.recipient)
-                  ? waCfg.routes.calendarEvents.recipient.trim()
-                  : '');
-              const sendRes = await this.executeSendWhatsApp(msg, waCfg, calRecipient);
-              if (sendRes.ok) {
-                this.markDispatched(alertKey, {
-                  type: 'calendar_event',
-                  id: ev.id,
-                  title: ev.title,
-                  eventDate: ev.date,
-                  timing,
-                  isLate,
-                  recipients: sendRes.recipients,
-                });
-                this.emit('calendar-alert-sent', { event: ev, timing, isLate });
-              } else {
-                this.markFailed(alertKey, sendRes.error, { type: 'calendar_event', event: ev, msg, recipient: calRecipient }, now);
+              if (!this.isTerminal(alertKey)) {
+                const isLate = diffMs > 30 * 60 * 1000; // Passed by >30 mins
+                let msg = buildEventWhatsAppMessage(ev, s, isEn ? 'en' : 'ar');
+                if (isLate) {
+                  const prefix = isEn
+                    ? '📅 *[EVENT CATCH-UP REMINDER]* (Delivered upon system wake/start):\n\n'
+                    : '📅 *[تنبيه استدراك لمناسبة سابقة]* (تم الإرسال فور تشغيل أو استيقاظ النظام):\n\n';
+                  msg = prefix + msg;
+                }
+
+                const calRecipient = evWa.recipient ||
+                  ((waCfg.routes?.calendarEvents?.useCustom && waCfg.routes?.calendarEvents?.recipient)
+                    ? waCfg.routes.calendarEvents.recipient.trim()
+                    : '');
+                const sendRes = await this.executeSendWhatsApp(msg, waCfg, calRecipient);
+                if (sendRes.ok) {
+                  this.markDispatched(alertKey, {
+                    type: 'calendar_event',
+                    id: ev.id,
+                    title: ev.title,
+                    eventDate: `${oy}-${String(om).padStart(2, '0')}-${String(od).padStart(2, '0')}`,
+                    timing,
+                    isLate,
+                    recipients: sendRes.recipients,
+                  });
+                  this.emit('calendar-alert-sent', { event: ev, timing, isLate });
+                } else {
+                  this.markFailed(alertKey, sendRes.error, { type: 'calendar_event', event: ev, msg, recipient: calRecipient }, now);
+                }
               }
             }
           }
