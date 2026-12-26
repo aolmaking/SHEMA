@@ -1216,9 +1216,12 @@
       },
     });
 
-    // Multi-Selection State Listener
+    // Multi-Selection State Listener (deduped so mini-mode rebuilds never leak listeners)
     if (window.widgets?.win?.onSelectionChanged) {
-      window.widgets.win.onSelectionChanged((selectedIds) => {
+      if (typeof window.__unsubSelectionChanged === 'function') {
+        try { window.__unsubSelectionChanged(); } catch (_) {}
+      }
+      window.__unsubSelectionChanged = window.widgets.win.onSelectionChanged((selectedIds) => {
         const isSel = Array.isArray(selectedIds) && selectedIds.includes(PAGE);
         document.body.classList.toggle('widget-selected', isSel);
         const iconEl = document.getElementById('appIconWidget');

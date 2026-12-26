@@ -1469,11 +1469,13 @@ function createWidget(id, opts = {}) {
     settings.save();
   }, 400);
 
+  const wcId = win.webContents.id;
   win.on('move', persist);
   win.on('resize', persist);
   win.on('close', () => debugLog(`[${id}] win 'close' event fired`));
   win.on('closed', () => {
     debugLog(`[${id}] win 'closed' event fired`);
+    cleanupGestureForSender(wcId);
     if (windows.get(id) === win) windows.delete(id);
   });
 
@@ -2033,11 +2035,13 @@ function createFolderWidget(fid, bounds) {
     }
   }, 250);
 
+  const wcId = win.webContents.id;
   win.on('move', persist);
   win.on('resize', persist);
 
   win.on('closed', () => {
     debugLog(`[${fid}] win 'closed' event fired`);
+    cleanupGestureForSender(wcId);
     windows.delete(fid);
   });
   return win;
@@ -3257,6 +3261,18 @@ function applyDesktopCollisionDisplacement(placedId, targetBounds, win) {
 
   settings.flush();
   return placedBounds;
+}
+
+function cleanupGestureForSender(senderId) {
+  const g = gestures.get(senderId);
+  if (!g) return false;
+  if (g.hoverTimer) {
+    clearTimeout(g.hoverTimer);
+    g.hoverTimer = null;
+  }
+  if (g.kind === 'groupDrag') _groupToolbarCoalescer.cancel();
+  gestures.delete(senderId);
+  return true;
 }
 
 function registerGestures() {
@@ -5810,6 +5826,8 @@ async function main() {
 
   // Intercept all popup windows and external navigations globally so they open in the user's default browser (e.g. Chrome)
   app.on('web-contents-created', (_event, contents) => {
+    const wcId = contents.id;
+    contents.once('destroyed', () => cleanupGestureForSender(wcId));
     contents.setWindowOpenHandler(({ url }) => {
       if (typeof url === 'string' && (/^https?:\/\//i.test(url) || /^mailto:/i.test(url))) {
         openExternalUrl(url);
