@@ -21,6 +21,7 @@ const TIMEOUT_MS = 20000;
 const POOL_TTL = 1000 * 60 * 60 * 24 * 30;
 
 const cache = new Store(paths.hadithCache, { v: 1, items: {}, en: {} });
+const REJECTED_TTL_MS = 7 * 24 * 3600 * 1000; // 7 days — never permanently poison negative cache
 const poolStore = new Store(paths.hadithPool, { at: 0, items: [] });
 const indexStore = new Store(paths.hadithIndex, { muslim: null });
 
@@ -174,13 +175,17 @@ function shape(raw, verification) {
   };
 }
 
+function isEntryRejectedFresh(hit) {
+  return Boolean(hit && hit.rejected && (Date.now() - (hit.at || 0) < REJECTED_TTL_MS));
+}
+
 /** A verified record, from cache or freshly checked. Throws if unusable. */
 async function getHadith(id, { allowCache = true } = {}) {
   const key = String(id);
   if (allowCache) {
     const hit = cache.data.items[key];
     if (hit && hit.verified) return { ...hit, fromCache: true };
-    if (hit && hit.rejected) throw new HadithError(`not verifiable: ${key}`, 'UNVERIFIED');
+    if (isEntryRejectedFresh(hit)) throw new HadithError(`not verifiable: ${key}`, 'UNVERIFIED');
   }
   const raw = await getJson(`${S.ENCYCLOPEDIA.api}/hadeeths/one/?language=ar&id=${encodeURIComponent(key)}`);
   if (!raw || !raw.hadeeth) throw new HadithError(`no text for ${key}`, 'NO_TEXT');
@@ -225,7 +230,7 @@ function hasVerified(id) {
 
 function isRejected(id) {
   const hit = cache.data.items[String(id)];
-  return Boolean(hit && hit.rejected);
+  return isEntryRejectedFresh(hit);
 }
 
 function cacheStats() {

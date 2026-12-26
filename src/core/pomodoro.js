@@ -211,7 +211,8 @@ class Pomodoro extends EventEmitter {
     const cfg = this.config;
 
     if (finished === 'focus') {
-      const key = dayKey();
+      const completedAt = (typeof s.endsAt === 'number' && s.endsAt > 0) ? s.endsAt : Date.now();
+      const key = dayKey(completedAt);
       const day = s.days[key] || { sessions: 0, focusMs: 0 };
       day.sessions += 1;
       day.focusMs += s.duration || this.phaseMs('focus');

@@ -188,11 +188,15 @@ async function prefetch(settings = {}, { count = 12 } = {}) {
     const ctx = selector.buildContext(new Date(Date.now() + i * hours * 3600e3), { intervalHours: hours });
     for (const { item } of rank(ctx, pool, state.data.history).slice(0, 4)) wanted.push(item.id);
   }
+  const PREFETCH_DELAY_MS = 150;
   let added = 0;
   let failures = 0;
   for (const id of new Set(wanted)) {
     if (added >= count) break;
     if (fetcher.hasVerified(id) || fetcher.isRejected(id)) continue;
+    if (added > 0 || failures > 0) {
+      await new Promise((r) => setTimeout(r, PREFETCH_DELAY_MS));
+    }
     try { await fetcher.getHadith(id); added++; } catch (err) {
       if (err.code !== 'UNVERIFIED' && ++failures >= 3) break;
     }

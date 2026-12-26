@@ -236,11 +236,15 @@ async function prefetch(settings = {}, { count = 8 } = {}) {
       .forEach((c) => wanted.add(c.entry.key));
   }
 
+  const PREFETCH_DELAY_MS = 150;
   let fetched = 0;
   let failed = 0;
   for (const key of wanted) {
     if (fetched >= count) break;
     if (fetcher.hasCachedAyah(key)) continue;
+    if (fetched > 0 || failed > 0) {
+      await new Promise((r) => setTimeout(r, PREFETCH_DELAY_MS));
+    }
     try {
       await fetcher.getAyah(key, { requireVerification: true });
       fetched++;

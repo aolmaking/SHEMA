@@ -79,7 +79,7 @@ function collectionGradeOk(grades) {
   const sound = (g) => /sahih|hasan/i.test(g) && !/da.?if|maudu|munkar|shadh/i.test(g);
   const albani = list.find((g) => /albani/i.test(g.name || ''));
   if (albani) return sound(albani.grade || '');
-  return list.some((g) => sound(g.grade || '')) && !list.some((g) => /da.?if|maudu/i.test(g.grade || ''));
+  return list.some((g) => sound(g.grade || '')) && !list.some((g) => /da.?if|maudu|munkar|shadh/i.test(g.grade || ''));
 }
 
 function collectionGradeText(grades) {
