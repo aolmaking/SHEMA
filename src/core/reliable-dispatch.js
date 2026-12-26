@@ -78,6 +78,17 @@ class ReliableDispatcher extends EventEmitter {
   }
 
   /**
+   * Check if an alert reached a terminal state (SENT or FAILED_MAX_RETRIES)
+   * so catchup never loops indefinitely after max retries.
+   * @param {string} alertKey
+   * @returns {boolean}
+   */
+  isTerminal(alertKey) {
+    const record = this.dispatched[alertKey];
+    return Boolean(record && (record.status === 'SENT' || record.status === 'FAILED_MAX_RETRIES'));
+  }
+
+  /**
    * Mark an alert key as successfully dispatched and flush to disk
    */
   markDispatched(alertKey, details = {}) {
@@ -184,17 +195,19 @@ class ReliableDispatcher extends EventEmitter {
 
     const [ey, em, ed] = event.date.split('-').map(Number);
     const now = new Date();
+    const rec = event.recurring || event.recurrence || '';
     let targetYear = ey;
-    if (event.recurrence === 'yearly') targetYear = now.getFullYear();
+    if (rec === 'yearly') targetYear = now.getFullYear();
 
     const eventDate = new Date(targetYear, em - 1, ed);
     let eventHour = 9;
     let eventMinute = 0;
     if (event.time && /^\d{1,2}:\d{2}$/.test(event.time)) {
       const [th, tm] = event.time.split(':').map(Number);
-      eventHour = th;
-      eventMinute = tm;
+      eventHour = Number.isInteger(th) && th >= 0 && th <= 23 ? th : 9;
+      eventMinute = Number.isInteger(tm) && tm >= 0 && tm <= 59 ? tm : 0;
     }
+    eventDate.setHours(eventHour, eventMinute, 0, 0);
     const timings = getEventTimings(event);
 
     for (const timing of timings) {
@@ -337,8 +350,8 @@ class ReliableDispatcher extends EventEmitter {
 
         const alertKey = `todo_${task.id}_${deadline}_${stage}`;
 
-        // If not already delivered for this stage:
-        if (!this.isDispatched(alertKey)) {
+        // If not already delivered or permanently exhausted for this stage:
+        if (!this.isTerminal(alertKey)) {
           let msg = buildSuperUrgentMessage(task, deadline, s);
           if (isLateCatchup) {
             const prefix = isEn
@@ -363,7 +376,7 @@ class ReliableDispatcher extends EventEmitter {
             });
             this.emit('task-alert-sent', { task, deadline, stage, isLateCatchup });
           } else {
-            this.markFailed(alertKey, sendRes.error, { type: 'todo_urgent', task, deadline, stage, msg }, now);
+            this.markFailed(alertKey, sendRes.error, { type: 'todo_urgent', task, deadline, stage, msg, recipient: suRecipient }, now);
           }
         }
       }
@@ -381,16 +394,17 @@ class ReliableDispatcher extends EventEmitter {
 
         const [ey, em, ed] = ev.date.split('-').map(Number);
         const currentYear = new Date(now).getFullYear();
+        const rec = ev.recurring || ev.recurrence || '';
         let targetYear = ey;
-        if (ev.recurrence === 'yearly') targetYear = currentYear;
+        if (rec === 'yearly') targetYear = currentYear;
 
         const eventDate = new Date(targetYear, em - 1, ed);
         let eventHour = 9;
         let eventMinute = 0;
         if (ev.time && /^\d{1,2}:\d{2}$/.test(ev.time)) {
           const [th, tm] = ev.time.split(':').map(Number);
-          eventHour = th;
-          eventMinute = tm;
+          eventHour = Number.isInteger(th) && th >= 0 && th <= 23 ? th : 9;
+          eventMinute = Number.isInteger(tm) && tm >= 0 && tm <= 59 ? tm : 0;
         }
         eventDate.setHours(eventHour, eventMinute, 0, 0);
 
@@ -405,7 +419,7 @@ class ReliableDispatcher extends EventEmitter {
           if (diffMs >= 0 && diffMs < MAX_CATCHUP_WINDOW_MS) {
             const alertKey = `cal_${ev.id}_${targetYear}_${em}_${ed}_${timing}`;
 
-            if (!this.isDispatched(alertKey)) {
+            if (!this.isTerminal(alertKey)) {
               const isLate = diffMs > 30 * 60 * 1000; // Passed by >30 mins
               let msg = buildEventWhatsAppMessage(ev, s, isEn ? 'en' : 'ar');
               if (isLate) {
@@ -432,7 +446,7 @@ class ReliableDispatcher extends EventEmitter {
                 });
                 this.emit('calendar-alert-sent', { event: ev, timing, isLate });
               } else {
-                this.markFailed(alertKey, sendRes.error, { type: 'calendar_event', event: ev, msg, recipient: evWa.recipient }, now);
+                this.markFailed(alertKey, sendRes.error, { type: 'calendar_event', event: ev, msg, recipient: calRecipient }, now);
               }
             }
           }
@@ -476,6 +490,7 @@ class ReliableDispatcher extends EventEmitter {
     };
     run();
     this.timer = setInterval(run, intervalMs);
+    if (this.timer.unref) this.timer.unref();
   }
 
   stop() {
