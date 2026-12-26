@@ -369,7 +369,6 @@ contextBridge.exposeInMainWorld('widgets', {
   },
 
   group: {
-    move: (dx, dy) => ipcRenderer.invoke('group:move', { dx, dy }),
     arrangeGrid: () => ipcRenderer.invoke('group:arrangeGrid'),
     restoreAll: () => ipcRenderer.invoke('group:restoreAll'),
     hideAll: () => ipcRenderer.invoke('group:hideAll'),

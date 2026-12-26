@@ -4313,7 +4313,7 @@ function registerIpc() {
       let currentAccent = settings.get('accent') || '#2563EB';
       if (wStyle.accent && wStyle.accent !== 'inherit') currentAccent = wStyle.accent;
       const currentFont = (wStyle.fontUi && wStyle.fontUi !== 'inherit') ? wStyle.fontUi : (settings.get('look')?.fontUi || 'inherit');
-      const currentLang = settings.get('lang') || 'ar';
+      const currentLang = settings.get('language') || settings.get('lang') || 'ar';
       const isRtl = currentLang !== 'en';
 
       let data = {};
@@ -4362,7 +4362,8 @@ function registerIpc() {
           label: pomodoro.config?.label || 'التركيز'
         };
       } else if (page === 'habits') {
-        const today = new Date().toISOString().slice(0, 10);
+        const nowH = new Date();
+        const today = `${nowH.getFullYear()}-${String(nowH.getMonth() + 1).padStart(2, '0')}-${String(nowH.getDate()).padStart(2, '0')}`;
         let pct = 0;
         let doneCount = 0;
         let totalCount = 0;
@@ -4371,21 +4372,22 @@ function registerIpc() {
         if (habitsManager) {
           const active = habitsManager.getHabits(false) || [];
           totalCount = active.length;
-          const log = habitsManager.getLog(today) || {};
+          const log = habitsManager.getLog(today)?.habits || {};
           doneCount = active.filter(h => {
             const entry = log[h.id];
-            return entry && (entry.status === 'done' || entry.status === 'skip' || (entry.value || 0) >= (h.target || 1));
+            const target = h.targetValue || h.target || 1;
+            return entry && (entry.status === 'done' || entry.status === 'skip' || (entry.value || 0) >= target);
           }).length;
           pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
-          streak = habitsManager.getGamification?.()?.streak || 0;
+          streak = active.reduce((max, h) => Math.max(max, habitsManager.calculateStreak?.(h.id)?.current || 0), 0);
           activeHabits = active.slice(0, 3).map(h => {
             const entry = log[h.id];
-            const isDone = Boolean(entry && (entry.status === 'done' || entry.status === 'skip' || (entry.value || 0) >= (h.target || 1)));
+            const target = h.targetValue || h.target || 1;
+            const isDone = Boolean(entry && (entry.status === 'done' || entry.status === 'skip' || (entry.value || 0) >= target));
             const val = entry?.value || 0;
-            const target = h.target || 1;
             return {
               id: h.id,
-              name: h.name || h.title || 'عادة يومية',
+              name: h.title || h.name || 'عادة يومية',
               done: isDone,
               icon: h.icon || '🌱',
               progressText: target > 1 ? `${val}/${target}` : ''
@@ -4410,7 +4412,7 @@ function registerIpc() {
         data = {
           tasks: [...pending, ...done].slice(0, 3).map(t => ({
             id: t.id,
-            title: t.title || 'مهمة بدون عنوان',
+            title: t.text || t.title || 'مهمة بدون عنوان',
             done: Boolean(t.done),
             priority: t.priority || 'normal',
             due: t.due || '',
@@ -4423,10 +4425,10 @@ function registerIpc() {
         };
       } else if (page === 'calendar') {
         const allEvents = calendarEventsStore ? calendarEventsStore.get('events', []) || [] : [];
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const todayEvents = allEvents.filter(ev => ev.date === todayStr);
         const displayEvents = todayEvents.length > 0 ? todayEvents : allEvents;
-        const now = new Date();
         data = {
           events: displayEvents.slice(0, 2).map(ev => ({
             id: ev.id,
@@ -4446,7 +4448,7 @@ function registerIpc() {
         const noteItems = notes.get('items', []) || [];
         const activeId = notes.get('activeId', null);
         const activeNote = noteItems.find(n => n.id === activeId) || noteItems[0];
-        const content = activeNote?.content || '';
+        const content = activeNote?.body || activeNote?.content || '';
         const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
         data = {
           title: activeNote?.title || 'ملاحظة سريعة',
@@ -4460,9 +4462,9 @@ function registerIpc() {
         const items = emailEngine ? emailEngine.getItems() : [];
         const unreadCount = emailEngine ? emailEngine.getUnreadCount() : 0;
         data = {
-          enabled: Boolean(emailCfg.enabled && emailCfg.accounts && emailCfg.accounts.length),
-          accountCount: emailCfg.accounts ? emailCfg.accounts.length : 0,
-          accountEmail: emailCfg.accounts?.[0]?.user || emailCfg.accounts?.[0]?.email || '',
+          enabled: Boolean(emailCfg.enabled && emailCfg.user),
+          accountCount: emailCfg.user ? 1 : 0,
+          accountEmail: emailCfg.user || '',
           unread: unreadCount,
           total: items.length,
           recent: items.slice(0, 2).map(m => ({
@@ -4470,7 +4472,7 @@ function registerIpc() {
             subject: m.subject || 'بدون موضوع',
             snippet: m.snippet || m.bodyText?.slice(0, 60) || '',
             date: m.date || 'اليوم',
-            unread: !m.read
+            unread: Boolean(m.unread)
           }))
         };
       } else if (page === 'photo') {
@@ -4485,10 +4487,10 @@ function registerIpc() {
         try {
           const q = await quran.current(settings.data);
           data = {
-            text: q?.verse?.text || q?.ayah?.text || 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا • إِنَّ مَعَ الْعُسْرِ يُسْرًا',
-            surah: q?.surah?.name || q?.verse?.surahName || 'سورة الشرح',
-            ayahNum: q?.verse?.numberInSurah || q?.ayah?.number || '5-6',
-            tafsir: q?.verse?.tafsir || 'الفرج يعقب الشدة واليسر يعقب العسر'
+            text: q?.ayah?.text || q?.verse?.text || 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا • إِنَّ مَعَ الْعُسْرِ يُسْرًا',
+            surah: q?.ayah?.surahName || q?.surah?.name || q?.verse?.surahName || 'سورة الشرح',
+            ayahNum: q?.ayah?.ayah || q?.ayah?.numberInSurah || q?.verse?.numberInSurah || q?.ayah?.number || '5-6',
+            tafsir: q?.ayah?.tafsir || q?.verse?.tafsir || 'الفرج يعقب الشدة واليسر يعقب العسر'
           };
         } catch (err) {
           data = {

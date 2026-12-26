@@ -264,7 +264,7 @@ function setTransparency(val) {
   }
   if (btn) {
     btn.classList.toggle('active', isUltraTransparent);
-    btn.title = isUltraTransparent ? (t('pomo.transparency') + ': ' + (lang === 'ar' ? 'مفعّلة' : 'Enabled')) : (t('pomo.transparency') + ': ' + (lang === 'ar' ? 'معطلة' : 'Disabled'));
+    btn.title = isUltraTransparent ? (t('pomo.transparency') + ': ' + (lang() === 'ar' ? 'مفعّلة' : 'Enabled')) : (t('pomo.transparency') + ': ' + (lang() === 'ar' ? 'معطلة' : 'Disabled'));
   }
   if (sw) {
     sw.setAttribute('aria-checked', isUltraTransparent ? 'true' : 'false');
