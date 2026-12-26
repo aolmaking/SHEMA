@@ -133,12 +133,16 @@ class Store {
     fs.renameSync(tmp, this.file);
     this._lastSerialized = serialized;
 
-    // Automated rolling snapshot in local secure vault for managed stores
+    // Automated non-blocking rolling snapshot in local secure vault for managed stores
     const isManagedStore = this._backupManager || (path.dirname(path.resolve(this.file)) === path.resolve(paths.root));
     if (isManagedStore) {
       try {
         const bm = this._backupManager || require('./backup-manager').defaultBackupManager;
-        bm.createSnapshot(this.file, this._data, 'auto');
+        if (typeof bm.createSnapshotAsync === 'function') {
+          bm.createSnapshotAsync(this.file, this._data, 'auto').catch(() => {});
+        } else {
+          bm.createSnapshot(this.file, this._data, 'auto');
+        }
       } catch (_) {}
     }
   }

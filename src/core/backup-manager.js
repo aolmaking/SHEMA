@@ -96,6 +96,63 @@ class BackupManager {
   }
 
   /**
+   * Non-blocking encrypted snapshot creation (uses async PBKDF2 + async file I/O).
+   * Keeps the exact same SHEMA_VAULT_GCM_V1 envelope and filename format.
+   *
+   * @param {string} storePathOrName
+   * @param {object} data
+   * @param {'auto'|'milestone'|'manual'|'setup'|'shutdown'} reason
+   * @param {boolean} force
+   * @returns {Promise<string|null>}
+   */
+  async createSnapshotAsync(storePathOrName, data, reason = 'auto', force = false) {
+    if (!data || typeof data !== 'object') return null;
+
+    const storeId = this._storeId(storePathOrName);
+    const now = Date.now();
+
+    if (reason === 'auto' && !force) {
+      const last = this._lastSnapshotTime.get(storeId) || 0;
+      if (now - last < MIN_AUTO_INTERVAL_MS) {
+        return null;
+      }
+      // Reserve timestamp immediately to avoid duplicate concurrent async snapshots.
+      this._lastSnapshotTime.set(storeId, now);
+    }
+
+    this._ensureDir();
+
+    const payload = JSON.stringify({
+      version: 1,
+      store: storeId,
+      timestamp: now,
+      reason,
+      data,
+    });
+
+    const fileName = `${storeId}_${now}_${reason}${SNAPSHOT_EXTENSION}`;
+    const filePath = path.join(this.backupDir, fileName);
+    const tmpPath = `${filePath}.${process.pid}.tmp`;
+
+    try {
+      const envelope = await this.vault.encryptAsync(payload);
+      const serialized = JSON.stringify(envelope, null, 2);
+      await fs.promises.writeFile(tmpPath, serialized, 'utf8');
+      await fs.promises.rename(tmpPath, filePath);
+      this._lastSnapshotTime.set(storeId, now);
+      this.pruneOldSnapshots(storeId);
+      return filePath;
+    } catch (err) {
+      if (reason === 'auto' && !force && this._lastSnapshotTime.get(storeId) === now) {
+        this._lastSnapshotTime.delete(storeId);
+      }
+      try { await fs.promises.unlink(tmpPath); } catch (_) {}
+      console.error(`[BackupManager] Failed to create async snapshot for ${storeId}:`, err);
+      return null;
+    }
+  }
+
+  /**
    * Scans and returns all available snapshots for a given store (or all stores),
    * sorted from newest to oldest.
    *

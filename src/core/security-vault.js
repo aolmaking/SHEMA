@@ -67,6 +67,26 @@ class SecurityVault {
   }
 
   /**
+   * Asynchronous non-blocking PBKDF2-SHA512 key derivation (runs on libuv threadpool).
+   * Produces the exact same 256-bit key as deriveKey().
+   * @param {Buffer} salt
+   * @param {string|null} userPassphrase
+   * @returns {Promise<Buffer>}
+   */
+  deriveKeyAsync(salt, userPassphrase = null) {
+    const baseSecret = userPassphrase
+      ? Buffer.from(userPassphrase, 'utf8')
+      : this._getMachineSeed();
+
+    return new Promise((resolve, reject) => {
+      crypto.pbkdf2(baseSecret, salt, PBKDF2_ROUNDS, KEY_LEN, 'sha512', (err, derived) => {
+        if (err) reject(err);
+        else resolve(derived);
+      });
+    });
+  }
+
+  /**
    * Encrypts plaintext string or buffer into an authenticated AES-256-GCM envelope.
    *
    * Envelope format (JSON-compatible object):
@@ -88,6 +108,32 @@ class SecurityVault {
     const salt = crypto.randomBytes(SALT_LEN);
     const iv = crypto.randomBytes(IV_LEN);
     const key = this.deriveKey(salt, userPassphrase);
+
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+    const encrypted = Buffer.concat([cipher.update(inputBuf), cipher.final()]);
+    const authTag = cipher.getAuthTag();
+
+    return {
+      magic: MAGIC_IDENTIFIER,
+      version: 1,
+      salt: salt.toString('hex'),
+      iv: iv.toString('hex'),
+      authTag: authTag.toString('hex'),
+      ciphertext: encrypted.toString('hex'),
+    };
+  }
+
+  /**
+   * Asynchronous non-blocking encryption producing the identical SHEMA_VAULT_GCM_V1 envelope.
+   * @param {string|Buffer} plaintext
+   * @param {string|null} userPassphrase
+   * @returns {Promise<{ magic: string, version: number, salt: string, iv: string, authTag: string, ciphertext: string }>}
+   */
+  async encryptAsync(plaintext, userPassphrase = null) {
+    const inputBuf = Buffer.isBuffer(plaintext) ? plaintext : Buffer.from(String(plaintext), 'utf8');
+    const salt = crypto.randomBytes(SALT_LEN);
+    const iv = crypto.randomBytes(IV_LEN);
+    const key = await this.deriveKeyAsync(salt, userPassphrase);
 
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     const encrypted = Buffer.concat([cipher.update(inputBuf), cipher.final()]);

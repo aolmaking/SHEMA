@@ -1934,10 +1934,6 @@ function getFolders() {
 function saveFolders(folders) {
   settings.set('folders', folders);
   settings.flush();
-  try {
-    const { defaultBackupManager } = require('./src/core/backup-manager');
-    defaultBackupManager.createSnapshot(paths.settings, settings.data, 'folders', true);
-  } catch (_) { }
 }
 
 function getFolderOfWidget(id) {
