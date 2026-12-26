@@ -326,12 +326,14 @@ boot(async (settings) => {
     savePhotoPatch({ zoom: nextZoom });
   }, { passive: false });
 
-  // 2. Click and Drag to Pan
+  // 2. Click and Drag to Pan (cache rect on mousedown to avoid layout thrash)
+  let panRect = null;
   img.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
     isDraggingPan = true;
     panStartX = e.clientX;
     panStartY = e.clientY;
+    panRect = img.getBoundingClientRect();
     initialPanX = currentConfig.photo?.posX !== undefined ? Number(currentConfig.photo.posX) : 50;
     initialPanY = currentConfig.photo?.posY !== undefined ? Number(currentConfig.photo.posY) : 50;
     e.preventDefault();
@@ -341,7 +343,7 @@ boot(async (settings) => {
     if (!isDraggingPan) return;
     const dx = e.clientX - panStartX;
     const dy = e.clientY - panStartY;
-    const rect = img.getBoundingClientRect();
+    const rect = panRect || (panRect = img.getBoundingClientRect());
     const pctX = (dx / (rect.width || 200)) * 100;
     const pctY = (dy / (rect.height || 200)) * 100;
 
@@ -355,6 +357,7 @@ boot(async (settings) => {
   window.addEventListener('mouseup', () => {
     if (!isDraggingPan) return;
     isDraggingPan = false;
+    panRect = null;
     const curX = parseFloat(img.style.getPropertyValue('--photo-pos-x')) || 50;
     const curY = parseFloat(img.style.getPropertyValue('--photo-pos-y')) || 50;
     savePhotoPatch({ posX: curX, posY: curY });

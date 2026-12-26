@@ -5580,7 +5580,7 @@
     }
 
     function renderSpores() {
-      if (!document.getElementById('pane-atlas')?.classList.contains('active')) {
+      if (document.hidden || !document.getElementById('pane-atlas')?.classList.contains('active')) {
         _sporeAnimationId = null;
         return;
       }

@@ -3491,11 +3491,22 @@ function buildSuperUrgentAndWhatsApp() {
     }
   };
 
+  const isOpenWaTabVisible = () => {
+    if (document.hidden) return false;
+    const fields = $('#waOpenWaFields');
+    return Boolean(fields && fields.offsetParent !== null);
+  };
+
   const startOpenWaPolling = () => {
     if (openwaPollTimer) clearInterval(openwaPollTimer);
-    updateOpenWaServerStatus();
-    openwaPollTimer = setInterval(updateOpenWaServerStatus, 2500);
+    if (isOpenWaTabVisible()) updateOpenWaServerStatus();
+    openwaPollTimer = setInterval(() => {
+      if (isOpenWaTabVisible()) updateOpenWaServerStatus();
+    }, 2500);
   };
+  window.addEventListener('beforeunload', () => {
+    if (openwaPollTimer) { clearInterval(openwaPollTimer); openwaPollTimer = null; }
+  });
 
   const updateProviderUI = (prov) => {
     const isCallMeBot = prov === 'callmebot';

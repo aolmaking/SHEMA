@@ -1205,11 +1205,11 @@
       }
     });
 
-    // 6. Realtime Clock Hands Tick (Optimized: pauses when hidden)
+    // 6. Realtime Clock Hands Tick (Optimized: minute-aligned & pauses when hidden)
     function tickClock() {
       if (document.hidden) return;
       const now = new Date();
-      const mins = now.getMinutes() + now.getSeconds() / 60;
+      const mins = now.getMinutes();
       const hours = (now.getHours() % 12) + mins / 60;
       const degH = hours * 30;
       const degM = mins * 6;
@@ -1219,9 +1219,28 @@
       for (let i = 0; i < hHands.length; i++) hHands[i].style.transform = `rotate(${degH}deg)`;
       for (let i = 0; i < mHands.length; i++) mHands[i].style.transform = `rotate(${degM}deg)`;
     }
-    clockInterval = setInterval(tickClock, 1000);
+    function scheduleNextClockTick() {
+      if (clockInterval) { clearTimeout(clockInterval); clockInterval = null; }
+      if (document.hidden) return;
+      const now = new Date();
+      const delay = Math.max(500, (60 - now.getSeconds()) * 1000 - now.getMilliseconds());
+      clockInterval = setTimeout(() => {
+        tickClock();
+        scheduleNextClockTick();
+      }, delay);
+    }
+    tickClock();
+    scheduleNextClockTick();
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) tickClock();
+      if (document.hidden) {
+        if (clockInterval) { clearTimeout(clockInterval); clockInterval = null; }
+      } else {
+        tickClock();
+        scheduleNextClockTick();
+      }
+    });
+    window.addEventListener('beforeunload', () => {
+      if (clockInterval) { clearTimeout(clockInterval); clockInterval = null; }
     });
   }
 

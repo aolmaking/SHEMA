@@ -1214,12 +1214,44 @@
           const tz = data.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || (isEn ? 'Local' : 'محلي');
           tagTextEl.textContent = tz.split('/').pop() || tz;
 
+          // Build clock DOM once; update text nodes & transforms in place per tick.
+          bodyEl.innerHTML = `
+            <div class="clock-peek-container">
+              <div class="clock-mini-analog">
+                <div class="clock-analog-hand analog-hand-h"></div>
+                <div class="clock-analog-hand analog-hand-m"></div>
+                <div class="clock-analog-hand analog-hand-s"></div>
+                <div class="clock-analog-pin"></div>
+              </div>
+              <div class="clock-digital-content">
+                <div class="clock-time-huge">
+                  <span class="clock-hm"></span>
+                  <span class="clock-sec"></span>
+                </div>
+                <div class="clock-peek-date"></div>
+                <div class="clock-chips-row">
+                  <span class="clock-chip accent">🌐 ${tz}</span>
+                  <span class="clock-chip clock-period"></span>
+                </div>
+              </div>
+            </div>
+          `;
+          const hHandEl = bodyEl.querySelector('.analog-hand-h');
+          const mHandEl = bodyEl.querySelector('.analog-hand-m');
+          const sHandEl = bodyEl.querySelector('.analog-hand-s');
+          const hmEl = bodyEl.querySelector('.clock-hm');
+          const secEl = bodyEl.querySelector('.clock-sec');
+          const dateEl = bodyEl.querySelector('.clock-peek-date');
+          const periodEl = bodyEl.querySelector('.clock-period');
+
           function updateClockDigits() {
+            if (document.hidden) return;
             const current = new Date();
             const h = current.getHours();
             const m = current.getMinutes();
             const s = current.getSeconds();
-            const hStr = String(h).padStart(2, '0');
+            const h12 = h % 12 || 12;
+            const hStr = String(h12).padStart(2, '0');
             const mStr = String(m).padStart(2, '0');
             const sStr = String(s).padStart(2, '0');
             const period = h >= 12 ? tP('pm') : tP('am');
@@ -1229,38 +1261,22 @@
               month: 'long',
               year: 'numeric'
             });
-
-            // Calculate analog angles
-            const degS = s * 6;
-            const degM = m * 6 + s * 0.1;
-            const degH = (h % 12) * 30 + m * 0.5;
-
-            bodyEl.innerHTML = `
-              <div class="clock-peek-container">
-                <div class="clock-mini-analog">
-                  <div class="clock-analog-hand analog-hand-h" style="transform: rotate(${degH}deg);"></div>
-                  <div class="clock-analog-hand analog-hand-m" style="transform: rotate(${degM}deg);"></div>
-                  <div class="clock-analog-hand analog-hand-s" style="transform: rotate(${degS}deg);"></div>
-                  <div class="clock-analog-pin"></div>
-                </div>
-                <div class="clock-digital-content">
-                  <div class="clock-time-huge">
-                    <span class="clock-hm">${hStr}:${mStr}</span>
-                    <span class="clock-sec">:${sStr}</span>
-                  </div>
-                  <div class="clock-peek-date">${dateStr}</div>
-                  <div class="clock-chips-row">
-                    <span class="clock-chip accent">🌐 ${tz}</span>
-                    <span class="clock-chip">${period}</span>
-                  </div>
-                </div>
-              </div>
-            `;
+            if (hHandEl) hHandEl.style.transform = `rotate(${(h % 12) * 30 + m * 0.5}deg)`;
+            if (mHandEl) mHandEl.style.transform = `rotate(${m * 6 + s * 0.1}deg)`;
+            if (sHandEl) sHandEl.style.transform = `rotate(${s * 6}deg)`;
+            if (hmEl) hmEl.textContent = `${hStr}:${mStr}`;
+            if (secEl) secEl.textContent = `:${sStr}`;
+            if (dateEl) dateEl.textContent = dateStr;
+            if (periodEl) periodEl.textContent = period;
             liveStatusEl.textContent = tP('updatedSec', { time: `${hStr}:${mStr}:${sStr}` });
           }
 
           updateClockDigits();
+          if (liveClockInterval) { clearInterval(liveClockInterval); liveClockInterval = null; }
           liveClockInterval = setInterval(updateClockDigits, 1000);
+          window.addEventListener('beforeunload', () => {
+            if (liveClockInterval) { clearInterval(liveClockInterval); liveClockInterval = null; }
+          }, { once: true });
           break;
         }
 
