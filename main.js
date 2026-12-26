@@ -1032,60 +1032,91 @@ function getNodeExecutable() {
   return 'node';
 }
 
+let openwaStartPromise = null;
+
 async function startOpenWaServer() {
-  const check = await checkOpenWaOnline();
-  if (check.online) return { ok: true, alreadyRunning: true, ...check };
+  if (openwaStartPromise) return openwaStartPromise;
 
-  const { dir, script } = getOpenWaPaths();
-  debugLog('startOpenWaServer: dir=' + dir + ', script=' + script);
-  if (!fs.existsSync(script)) {
-    debugLog('startOpenWaServer error: script not found');
-    return { ok: false, error: 'ملف سيرفر OpenWA غير موجود في مسار التثبيت' };
-  }
+  openwaStartPromise = (async () => {
+    const check = await checkOpenWaOnline();
+    if (check.online) return { ok: true, alreadyRunning: true, ...check };
 
-  try {
-    const { spawn } = require('child_process');
-    const nodeBin = getNodeExecutable();
-    debugLog('startOpenWaServer: spawning ' + nodeBin + ' in ' + dir);
-    openwaChildProcess = spawn(nodeBin, [script], {
-      cwd: dir,
-      detached: false,
-      stdio: 'ignore',
-      windowsHide: true,
-    });
-
-    openwaChildProcess.on('exit', (code) => {
-      debugLog('openwaChildProcess exited with code: ' + code);
-      openwaChildProcess = null;
-    });
-
-    for (let i = 0; i < 10; i++) {
-      await new Promise((r) => setTimeout(r, 500));
-      const res = await checkOpenWaOnline();
-      if (res.online) return { ok: true, started: true, ...res };
+    if (openwaChildProcess && !openwaChildProcess.killed && openwaChildProcess.exitCode === null) {
+      return { ok: true, alreadyStarting: true };
     }
 
-    return { ok: true, started: true };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
+    const { dir, script } = getOpenWaPaths();
+    debugLog('startOpenWaServer: dir=' + dir + ', script=' + script);
+    if (!fs.existsSync(script)) {
+      debugLog('startOpenWaServer error: script not found');
+      return { ok: false, error: 'ملف سيرفر OpenWA غير موجود في مسار التثبيت' };
+    }
+
+    try {
+      const { spawn } = require('child_process');
+      const nodeBin = getNodeExecutable();
+      debugLog('startOpenWaServer: spawning ' + nodeBin + ' in ' + dir);
+      const child = spawn(nodeBin, [script], {
+        cwd: dir,
+        detached: false,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      openwaChildProcess = child;
+
+      child.on('error', (err) => {
+        debugLog('openwaChildProcess error: ' + (err?.message || err));
+        if (openwaChildProcess === child) openwaChildProcess = null;
+      });
+      child.on('exit', (code) => {
+        debugLog('openwaChildProcess exited with code: ' + code);
+        if (openwaChildProcess === child) openwaChildProcess = null;
+      });
+
+      for (let i = 0; i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        if (openwaChildProcess !== child) break;
+        const res = await checkOpenWaOnline();
+        if (res.online) return { ok: true, started: true, ...res };
+      }
+
+      return { ok: true, started: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  })().finally(() => {
+    openwaStartPromise = null;
+  });
+
+  return openwaStartPromise;
 }
 
 async function stopOpenWaServer() {
-  if (openwaChildProcess) {
-    try {
-      openwaChildProcess.kill('SIGTERM');
-    } catch { }
-    openwaChildProcess = null;
-  }
-  try {
-    const { execSync } = require('child_process');
+  const child = openwaChildProcess;
+  openwaChildProcess = null;
+  if (!child) return { ok: true, status: 'STOPPED' };
+
+  const pid = child.pid;
+  const waitExit = new Promise((resolve) => {
+    if (child.exitCode !== null || child.signalCode !== null) return resolve(true);
+    const t = setTimeout(() => resolve(false), 1500);
+    if (t.unref) t.unref();
+    child.once('exit', () => { clearTimeout(t); resolve(true); });
+  });
+
+  try { child.kill('SIGTERM'); } catch { }
+  const exited = await waitExit;
+
+  if (!exited && pid) {
     if (process.platform === 'win32') {
-      execSync('powershell -Command "Get-NetTCPConnection -LocalPort 2785 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }"', { windowsHide: true });
+      await new Promise((resolve) => {
+        const { execFile } = require('child_process');
+        execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, timeout: 3000 }, () => resolve());
+      });
     } else {
-      execSync('fuser -k 2785/tcp 2>/dev/null || true');
+      try { child.kill('SIGKILL'); } catch { }
     }
-  } catch { }
+  }
   return { ok: true, status: 'STOPPED' };
 }
 
