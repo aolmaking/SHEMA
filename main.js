@@ -2312,7 +2312,7 @@ function getOrCreatePeekWindow() {
       nodeIntegration: false,
       sandbox: false,
       spellcheck: false,
-      backgroundThrottling: false,
+      backgroundThrottling: true,
     },
   });
   peekWin.setMenu(null);
@@ -2392,7 +2392,7 @@ function getOrCreateMarqueeWindow() {
       nodeIntegration: false,
       sandbox: false,
       spellcheck: false,
-      backgroundThrottling: false,
+      backgroundThrottling: true,
     },
   });
   marqueeWin.setMenu(null);
@@ -2408,7 +2408,13 @@ function startMarqueeMode(startPt = null) {
   mWin.show();
   mWin.focus();
   if (startPt) {
-    mWin.webContents.send('marquee:init', startPt);
+    if (mWin.webContents.isLoading()) {
+      mWin.webContents.once('did-finish-load', () => {
+        if (!mWin.isDestroyed()) mWin.webContents.send('marquee:init', startPt);
+      });
+    } else {
+      mWin.webContents.send('marquee:init', startPt);
+    }
   }
 }
 
@@ -2431,7 +2437,7 @@ function getOrCreateGroupToolbarWindow() {
       nodeIntegration: false,
       sandbox: false,
       spellcheck: false,
-      backgroundThrottling: false,
+      backgroundThrottling: true,
     },
   });
   groupToolbarWin.setMenu(null);
@@ -2460,7 +2466,7 @@ function getOrCreateDragGhostWindow() {
       nodeIntegration: false,
       sandbox: false,
       spellcheck: false,
-      backgroundThrottling: false,
+      backgroundThrottling: true,
     },
   });
   dragGhostWin.setIgnoreMouseEvents(true);
@@ -5938,7 +5944,6 @@ async function main() {
 
   createTray();
   watchPower();
-  setTimeout(() => { try { getOrCreatePeekWindow(); } catch { } }, 800);
 
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) {
     screen.on(ev, debounce(reclampAll, 300));
