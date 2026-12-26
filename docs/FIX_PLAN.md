@@ -38,11 +38,11 @@ Where line numbers differ, trust VERIFICATION.md, then re-check the code.
 - [x] P0.5 Copy the audit and verification reports into `docs/audit/`. Do not push them while the holes are open (public repo).
 
 ## Phase 1: Performance baseline
-- [ ] P1.1 Temporary in-memory probes (no sync writes): event-loop delay, IPC calls/sec, renderer long tasks, GPU feature status.
-- [ ] P1.2 Scenarios, 10 s each: idle, drag, resize, folder resize, group drag, release.
-- [ ] P1.3 Map each renderer PID to its window. Identify the process with 726 CPU s and the hidden 960x521 window.
-- [ ] P1.4 A/B tests, one change at a time: grain off; `backdrop-filter` off; infinite animations off; drag shadow/scale off; glass theme off.
-- [ ] P1.5 Write `docs/audit/BASELINE.md`, re-rank the causes, and adjust Phase 2.
+- [x] P1.1 Temporary in-memory probes (no sync writes): event-loop delay, IPC calls/sec, renderer long tasks, GPU feature status. *(On throwaway branch `probe/phase1`, commit `fd23e57`.)*
+- [x] P1.2 Scenarios, 10 s each: idle, drag, resize, folder resize, group drag, release. *(10 s + 3 s post-release, 3× medians captured; note `resize_baseline` missed corner grip on runs 1 & 3 and `phase1-live.json` was not saved because script stopped at `drag_no-infinite`.)*
+- [x] P1.3 Map each renderer PID to its window. Identify the process with 726 CPU s and the hidden 960x521 window. *(Hidden `960×521` = Chromium internal `Chrome_WidgetWin_0`; exact live map recorded; original #8 slot corresponds to `email.html` by spawn order.)*
+- [~] P1.4 A/B tests, one change at a time: grain off; `backdrop-filter` off; infinite animations off; drag shadow/scale off; glass theme off. *(Idle A/B zero-rAF completed for all 5; live drag A/B completed for `no-grain` and `no-backdrop`; `drag_no-infinite`, `drag_no-drag-shadow`, `drag_no-glass` still pending.)*
+- [x] P1.5 Write `docs/audit/BASELINE.md`, re-rank the causes, and adjust Phase 2.
 
 Proposed targets: no main-process block over 16 ms during gestures; no renderer long task over 50 ms; total idle CPU under 1%; RAM reduced against baseline (set the number after P1).
 
