@@ -3868,8 +3868,10 @@ function onPomodoroDone({ finished, next, autoStarted }) {
  * IPC
  * ==================================================================== */
 
+const { redactSettings, mergeSectionPreservingSecrets } = require('./src/core/redact-settings');
+
 function publicSettings() {
-  return { ...settings.data, autoStart: autostart.isEnabled() };
+  return redactSettings({ ...settings.data, autoStart: autostart.isEnabled() });
 }
 
 const { assertSenderPage, sanitizeSettingsPatch, isSafeExternalUrl } = require('./src/core/ipc-guard');
@@ -3898,7 +3900,10 @@ function registerIpc() {
       delete clean.autoStart;
     }
     for (const key of ['clock', 'calendar', 'fontScales', 'glass', 'todo', 'look', 'email', 'photo', 'classroom', 'superUrgent', 'whatsapp', 'habits', 'browser']) {
-      if (clean[key]) clean[key] = { ...settings.data[key], ...clean[key] };
+      if (clean[key]) clean[key] = mergeSectionPreservingSecrets(key, settings.data[key], clean[key]);
+    }
+    if (clean.atlas && typeof clean.atlas === 'object') {
+      clean.atlas = mergeSectionPreservingSecrets('atlas', settings.data.atlas, clean.atlas);
     }
     if (clean.eco) {
       clean.eco = {
