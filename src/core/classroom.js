@@ -9,6 +9,7 @@
  * - iCal calendar feed parser fallback
  */
 
+const crypto = require('crypto');
 const http = require('http');
 const https = require('https');
 const { URL, URLSearchParams } = require('url');
@@ -232,11 +233,17 @@ class ClassroomEngine {
   }
 
   /**
-   * Generate Google OAuth 2.0 Authorization URL
+   * Generate Google OAuth 2.0 Authorization URL with CSRF state & PKCE (S256).
    */
   getAuthUrl(clientId) {
     const id = clientId || this.config().clientId;
     if (!id) throw new Error('يرجى إدخال Client ID أولاً في الإعدادات');
+
+    const state = crypto.randomBytes(24).toString('hex');
+    const codeVerifier = crypto.randomBytes(32).toString('base64url');
+    const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+    this._oauthState = state;
+    this._pkceVerifier = codeVerifier;
 
     const params = new URLSearchParams({
       client_id: id,
@@ -245,30 +252,70 @@ class ClassroomEngine {
       scope: SCOPES.join(' '),
       access_type: 'offline',
       prompt: 'consent',
+      state,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
     });
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   }
 
   /**
-   * Start local loopback server to receive OAuth code
+   * Start local loopback server to receive OAuth code (validates CSRF state & escapes error output).
    * @returns {Promise<{ code: string }>}
    */
   startOAuthListener() {
+    const escapeHtml = (s) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
     return new Promise((resolve, reject) => {
       if (this._authServer) {
         try { this._authServer.close(); } catch {}
       }
+      let timeoutHandle = null;
+      const clearAuthTimeout = () => {
+        if (timeoutHandle) { clearTimeout(timeoutHandle); timeoutHandle = null; }
+      };
 
       const server = http.createServer((req, res) => {
         try {
           const reqUrl = new URL(req.url, `http://127.0.0.1:${DEFAULT_REDIRECT_PORT}`);
-          if (reqUrl.pathname === '/callback') {
-            const code = reqUrl.searchParams.get('code');
-            const error = reqUrl.searchParams.get('error');
+          if (reqUrl.pathname !== '/callback') {
+            res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('Not Found');
+            return;
+          }
 
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-            if (code) {
-              res.end(`
+          const code = reqUrl.searchParams.get('code');
+          const error = reqUrl.searchParams.get('error');
+          const receivedState = reqUrl.searchParams.get('state') || '';
+          const expectedState = this._oauthState || '';
+          const stateBufA = Buffer.from(receivedState, 'utf8');
+          const stateBufB = Buffer.from(expectedState, 'utf8');
+          const stateValid = expectedState.length >= 16
+            && stateBufA.length === stateBufB.length
+            && crypto.timingSafeEqual(stateBufA, stateBufB);
+
+          res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline';");
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+
+          if (!stateValid) {
+            res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end('<h1>طلب تخويل غير صالح (state mismatch)</h1>');
+            clearAuthTimeout();
+            server.close();
+            this._authServer = null;
+            reject(new Error('OAuth CSRF state validation failed'));
+            return;
+          }
+
+          this._oauthState = null;
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          if (code) {
+            res.end(`
                 <!DOCTYPE html>
                 <html dir="rtl" lang="ar">
                 <head><meta charset="utf-8"><title>نجاح الاتصال</title>
@@ -287,17 +334,20 @@ class ClassroomEngine {
                 </body>
                 </html>
               `);
-              server.close();
-              this._authServer = null;
-              resolve({ code });
-            } else {
-              res.end(`<h1>تعذر تسجيل الدخول: ${error || 'خطأ غير معروف'}</h1>`);
-              server.close();
-              this._authServer = null;
-              reject(new Error(error || 'لم يتم استلام كود التخويل'));
-            }
+            clearAuthTimeout();
+            server.close();
+            this._authServer = null;
+            resolve({ code });
+          } else {
+            const safeError = escapeHtml(error || 'خطأ غير معروف');
+            res.end(`<h1>تعذر تسجيل الدخول: ${safeError}</h1>`);
+            clearAuthTimeout();
+            server.close();
+            this._authServer = null;
+            reject(new Error(error || 'لم يتم استلام كود التخويل'));
           }
         } catch (e) {
+          clearAuthTimeout();
           server.close();
           this._authServer = null;
           reject(e);
@@ -305,6 +355,7 @@ class ClassroomEngine {
       });
 
       server.on('error', (err) => {
+        clearAuthTimeout();
         this._authServer = null;
         reject(err);
       });
@@ -313,14 +364,15 @@ class ClassroomEngine {
         this._authServer = server;
       });
 
-      // Auto-timeout after 3 minutes
-      setTimeout(() => {
+      // Auto-timeout after 3 minutes (unreferenced so it doesn't hold shutdown open)
+      timeoutHandle = setTimeout(() => {
         if (this._authServer) {
           try { this._authServer.close(); } catch {}
           this._authServer = null;
           reject(new Error('انتهت مهلة تسجيل الدخول (3 دقائق)'));
         }
       }, 180000);
+      if (timeoutHandle.unref) timeoutHandle.unref();
     });
   }
 
@@ -332,13 +384,18 @@ class ClassroomEngine {
     const sec = clientSecret || this.config().clientSecret;
     if (!id || !sec) throw new Error('يرجى تحديد Client ID و Client Secret');
 
-    const body = new URLSearchParams({
+    const params = {
       code,
       client_id: id,
       client_secret: sec,
       redirect_uri: REDIRECT_URI,
       grant_type: 'authorization_code',
-    }).toString();
+    };
+    if (this._pkceVerifier) {
+      params.code_verifier = this._pkceVerifier;
+      this._pkceVerifier = null;
+    }
+    const body = new URLSearchParams(params).toString();
 
     const res = await requestJson('https://oauth2.googleapis.com/token', {
       method: 'POST',

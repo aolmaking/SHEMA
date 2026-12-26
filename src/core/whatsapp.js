@@ -45,6 +45,27 @@ function formatPhoneNumber(phone) {
  * @param {number} [opts.timeoutMs] - Request timeout (default: 10000)
  * @returns {Promise<{ ok: boolean, data?: any, error?: string }>}
  */
+function validateGatewayUrl(rawUrl) {
+  let u;
+  try {
+    u = new URL((rawUrl || 'http://127.0.0.1:2785').replace(/\/+$/, ''));
+  } catch {
+    throw new Error('رابط بوابة OpenWA غير صالح');
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    throw new Error('بروتوكول بوابة OpenWA غير مسموح به');
+  }
+  const host = u.hostname.toLowerCase();
+  const isLoopback = host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+  if (/^169\.254\./.test(host) || host === 'metadata.google.internal') {
+    throw new Error('عنوان بوابة OpenWA محظور أمنياً');
+  }
+  if (!isLoopback && u.protocol !== 'https:') {
+    throw new Error('يجب استخدام HTTPS لأي بوابة OpenWA خارجية');
+  }
+  return u;
+}
+
 function sendOpenWaMessage({ gatewayUrl, apiKey, sessionId, phone, text, timeoutMs = 10000 }) {
   return new Promise((resolve) => {
     try {
@@ -53,7 +74,8 @@ function sendOpenWaMessage({ gatewayUrl, apiKey, sessionId, phone, text, timeout
         return resolve({ ok: false, error: 'رقم الهاتف غير صالح أو فارغ' });
       }
 
-      const rawUrl = (gatewayUrl || 'http://localhost:2785').replace(/\/+$/, '');
+      const baseUrl = validateGatewayUrl(gatewayUrl);
+      const rawUrl = baseUrl.toString().replace(/\/+$/, '');
       const sess = encodeURIComponent(sessionId || 'default');
       const targetUrl = `${rawUrl}/api/sessions/${sess}/messages/send-text`;
 
@@ -81,7 +103,9 @@ function sendOpenWaMessage({ gatewayUrl, apiKey, sessionId, phone, text, timeout
       }, (res) => {
         let body = '';
         res.setEncoding('utf8');
-        res.on('data', (chunk) => { body += chunk; });
+        res.on('data', (chunk) => {
+          if (body.length < 256 * 1024) body += chunk;
+        });
         res.on('end', () => {
           try {
             const data = body ? JSON.parse(body) : {};
@@ -176,7 +200,9 @@ function sendCallMeBotMessage({ phone, apiKey, text, timeoutMs = 15000 }) {
       const req = https.get(apiUrl.toString(), { timeout: timeoutMs }, (res) => {
         let body = '';
         res.setEncoding('utf8');
-        res.on('data', (chunk) => { body += chunk; });
+        res.on('data', (chunk) => {
+          if (body.length < 256 * 1024) body += chunk;
+        });
         res.on('end', () => {
           const cleanText = body.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
           const isSuccess = (res.statusCode === 200 || res.statusCode === 201) && !/invalid|error|not registered/i.test(cleanText);
@@ -520,6 +546,7 @@ module.exports = {
   formatPhoneNumber,
   formatCallMeBotPhone,
   sendOpenWaMessage,
+  validateGatewayUrl,
   sendCallMeBotMessage,
   formatTimeLeft,
   parsePhoneNumbers,
