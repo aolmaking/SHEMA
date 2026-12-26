@@ -61,17 +61,17 @@ Order by P1 results. Re-measure after each task; revert changes with no measurab
 - [x] P2.11 `stopOpenWaServer()` async, kill only our own child PID; prevent the double spawn.
 
 ## Phase 3: Security
-- [ ] P3.1 `peek.html`: external script, no `unsafe-inline`, DOM APIs/`textContent` instead of `innerHTML`.
-- [ ] P3.2 IPC: sender checks and argument validation on sensitive channels; per-window preload surface.
-- [ ] P3.3 Attachments: renderer sends message id + index only; sanitize names; save dialog; never auto-open executables.
-- [ ] P3.4 `photo:get/listFolder`: folders approved through main-process dialog, image types, size cap, async. Migrate existing photo paths.
-- [ ] P3.5 `publicSettings()` returns no secrets (only "is set" flags).
-- [ ] P3.6 OpenWA (live server AND repo copy): random token from the app, checked on every route; remove CORS `*`; one canonical server in the repo with `/api/groups` and `@g.us` support; `auth_info` in userData, migrated not regenerated.
-- [ ] P3.7 Email (D1): TLS verification on; CRLF-safe; port 587 STARTTLS; dot-stuffing; DOMPurify + script-less sandboxed iframe, remote images blocked.
-- [ ] P3.8 `sandbox: true` everywhere (preload verified compatible); restrict `will-navigate`; deny `media` by default; CSP meta tag in every HTML file; fix blocked inline handlers (`drag-ghost`, `calendar`, `event`).
-- [ ] P3.9 Guard `--run`, `--selftest`, `--shoot` with `!app.isPackaged` (check what `isPackaged` returns for the junction install).
-- [ ] P3.10 OAuth `state` + PKCE, escape callback output. Gemini key in header, user text delimited and capped. Validate WhatsApp `gatewayUrl`; no CallMeBot secrets in logs, warn or remove.
-- [ ] P3.11 Remove other XSS sinks (`email.js`, `settings.js` ~6045, `habits*.js`, `notes.js`, tafsir sanitizer).
+- [x] P3.1 `peek.html`: external script, no `unsafe-inline`, DOM APIs/`textContent` instead of `innerHTML`.
+- [x] P3.2 IPC: sender checks and argument validation on sensitive channels; per-window preload surface.
+- [x] P3.3 Attachments: renderer sends message id + index only; sanitize names; save dialog; never auto-open executables.
+- [x] P3.4 `photo:get/listFolder`: folders approved through main-process dialog, image types, size cap, async. Migrate existing photo paths.
+- [x] P3.5 `publicSettings()` returns no secrets (only "is set" flags).
+- [x] P3.6 OpenWA (live server AND repo copy): random token from the app, checked on every route; remove CORS `*`; one canonical server in the repo with `/api/groups` and `@g.us` support; `auth_info` in userData, migrated not regenerated.
+- [x] P3.7 Email (D1): TLS verification on; CRLF-safe; port 587 STARTTLS; dot-stuffing; DOMPurify + script-less sandboxed iframe, remote images blocked.
+- [x] P3.8 `sandbox: true` everywhere (preload verified compatible); restrict `will-navigate`; deny `media` by default; CSP meta tag in every HTML file; fix blocked inline handlers (`drag-ghost`, `calendar`, `event`).
+- [x] P3.9 Guard `--run`, `--selftest`, `--shoot` with `!app.isPackaged` (check what `isPackaged` returns for the junction install).
+- [x] P3.10 OAuth `state` + PKCE, escape callback output. Gemini key in header, user text delimited and capped. Validate WhatsApp `gatewayUrl`; no CallMeBot secrets in logs, warn or remove.
+- [x] P3.11 Remove other XSS sinks (`email.js`, `settings.js` ~6045, `habits*.js`, `notes.js`, tafsir sanitizer).
 
 ## Phase 4: Data safety
 - [ ] P4.1 `Store.flush()` clears `_pending` only after successful rename, retries; add `reload()`.
