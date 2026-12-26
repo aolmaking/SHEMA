@@ -397,46 +397,69 @@ let cachedGridMetrics = null;
  * Windows desktop icons align to a regular Cartesian grid spaced by SM_CXICONSPACING / SM_CYICONSPACING.
  * Default is 75px horizontal and 75px vertical (1130 twips / 15 = 75px).
  */
+const DEFAULT_GRID_METRICS = { cellW: 68, cellH: 68, marginX: 16, marginY: 16, iconW: 56, iconH: 56 };
+let _gridPrefetchPromise = null;
+
+function queryRegMetricAsync(valueName) {
+  return new Promise((resolve) => {
+    const { execFile } = require('child_process');
+    execFile(
+      'reg',
+      ['query', 'HKCU\\Control Panel\\Desktop\\WindowMetrics', '/v', valueName],
+      { windowsHide: true, encoding: 'utf8', timeout: 1000 },
+      (err, stdout) => {
+        if (err || !stdout) return resolve(null);
+        const re = new RegExp(`${valueName}\\s+REG_SZ\\s+(-?\\d+)`, 'i');
+        const m = stdout.match(re);
+        if (!m) return resolve(null);
+        const val = Math.abs(parseInt(m[1], 10));
+        resolve(val > 0 ? Math.round(val / 15) : null);
+      }
+    );
+  });
+}
+
+/**
+ * Prefetch OS desktop icon grid metrics asynchronously (non-blocking).
+ */
+function prefetchDesktopGridMetrics() {
+  if (cachedGridMetrics) return Promise.resolve(cachedGridMetrics);
+  if (_gridPrefetchPromise) return _gridPrefetchPromise;
+
+  _gridPrefetchPromise = (async () => {
+    let cellW = 68;
+    let cellH = 68;
+    if (process.platform === 'win32') {
+      try {
+        const [w, h] = await Promise.all([
+          queryRegMetricAsync('IconSpacing'),
+          queryRegMetricAsync('IconVerticalSpacing'),
+        ]);
+        if (w) cellW = w;
+        if (h) cellH = h;
+      } catch {
+        // Fallback safely to 68x68 standard spacing
+      }
+    }
+    cellW = Math.max(60, Math.min(84, cellW || 68));
+    cellH = Math.max(60, Math.min(84, cellH || 68));
+    cachedGridMetrics = { cellW, cellH, marginX: 16, marginY: 16, iconW: 56, iconH: 56 };
+    return cachedGridMetrics;
+  })();
+
+  return _gridPrefetchPromise;
+}
+
+/**
+ * Get OS desktop icon grid metrics (never blocks the event loop).
+ * Returns cached metrics or safe defaults while async prefetch completes.
+ */
 function getDesktopGridMetrics() {
   if (cachedGridMetrics) return cachedGridMetrics;
-  let cellW = 68;
-  let cellH = 68;
-
-  if (process.platform === 'win32') {
-    try {
-      const { execSync } = require('child_process');
-      const out = execSync('reg query "HKCU\\Control Panel\\Desktop\\WindowMetrics" /v IconSpacing', {
-        windowsHide: true,
-        encoding: 'utf8',
-        timeout: 1000,
-        stdio: ['pipe', 'pipe', 'ignore'],
-      });
-      const m = out.match(/IconSpacing\s+REG_SZ\s+(-?\d+)/i);
-      if (m) {
-        const val = Math.abs(parseInt(m[1], 10));
-        if (val > 0) cellW = Math.round(val / 15);
-      }
-      const outV = execSync('reg query "HKCU\\Control Panel\\Desktop\\WindowMetrics" /v IconVerticalSpacing', {
-        windowsHide: true,
-        encoding: 'utf8',
-        timeout: 1000,
-        stdio: ['pipe', 'pipe', 'ignore'],
-      });
-      const mV = outV.match(/IconVerticalSpacing\s+REG_SZ\s+(-?\d+)/i);
-      if (mV) {
-        const valV = Math.abs(parseInt(mV[1], 10));
-        if (valV > 0) cellH = Math.round(valV / 15);
-      }
-    } catch {
-      // Fallback safely to 68x68 standard spacing
-    }
+  if (!_gridPrefetchPromise) {
+    setImmediate(() => { prefetchDesktopGridMetrics().catch(() => {}); });
   }
-
-  cellW = Math.max(60, Math.min(84, cellW || 68));
-  cellH = Math.max(60, Math.min(84, cellH || 68));
-
-  cachedGridMetrics = { cellW, cellH, marginX: 16, marginY: 16, iconW: 56, iconH: 56 };
-  return cachedGridMetrics;
+  return { ...DEFAULT_GRID_METRICS };
 }
 
 /**
@@ -673,7 +696,7 @@ const { calculateAdaptiveLayout } = require('./adaptive-layout-engine');
 
 module.exports = {
   clampSize, clampToArea, pickArea, snap, resizeFrom, resizeEdges, packColumns, packColumnsChecked, intersects, inside,
-  getDesktopGridMetrics, snapToDesktopGrid, packMiniGrid, calculateAdaptiveLayout,
+  getDesktopGridMetrics, prefetchDesktopGridMetrics, snapToDesktopGrid, packMiniGrid, calculateAdaptiveLayout,
   avoidCollisions, intersectsWithGap, displaceDesktopCollisions,
   getFolderSmartLimits,
   SNAP, GAP, MARGIN,

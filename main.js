@@ -5833,6 +5833,7 @@ async function main() {
   }
 
   fillDefaults();
+  geo.prefetchDesktopGridMetrics().catch(() => {});
   syncHabitsToTodos();
   scheduleMidnightRollover();
   registerIpc();
