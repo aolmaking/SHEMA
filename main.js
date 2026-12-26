@@ -6179,22 +6179,27 @@ async function main() {
     onDone(result);
   }, delay);
 
-  // Development only: run the end-to-end self test, then exit with its result.
-  if (process.argv.includes('--selftest')) {
-    harness('./scripts/selftest', 1500, (failures) => app.exit(failures ? 1 : 0));
-    return;
-  }
-  // Development only: run an arbitrary harness script against the live app.
-  const runArg = process.argv.find((a) => a.startsWith('--run='));
-  if (runArg) {
-    harness(path.resolve(runArg.slice(6)), 2500, (code) => app.exit(code ? 1 : 0));
-    return;
-  }
-
-  // Development only: photograph the widgets as they really render, then exit.
-  if (process.argv.includes('--shoot')) {
-    harness('./scripts/capture', 2500, () => app.quit());
-    return;
+  // Development only: strictly disabled when packaged or without explicit opt-in env.
+  const allowHarness = !app.isPackaged && process.env.SHEMA_ALLOW_HARNESS === '1';
+  if (allowHarness) {
+    if (process.argv.includes('--selftest')) {
+      harness('./scripts/selftest', 1500, (failures) => app.exit(failures ? 1 : 0));
+      return;
+    }
+    const runArg = process.argv.find((a) => a.startsWith('--run='));
+    if (runArg) {
+      const resolved = path.resolve(runArg.slice(6));
+      const rootPrefix = path.resolve(__dirname) + path.sep;
+      if (resolved.startsWith(rootPrefix)) {
+        harness(resolved, 2500, (code) => app.exit(code ? 1 : 0));
+        return;
+      }
+      debugLog(`[harness] blocked --run outside repo root: ${resolved}`);
+    }
+    if (process.argv.includes('--shoot')) {
+      harness('./scripts/capture', 2500, () => app.quit());
+      return;
+    }
   }
 
   // Warm the cache a little later so startup stays quick.
