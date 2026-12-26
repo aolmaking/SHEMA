@@ -276,10 +276,16 @@ function getLocalDateStr(d = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+function parseLocalDate(dateStr) {
+  if (dateStr instanceof Date) return new Date(dateStr.getFullYear(), dateStr.getMonth(), dateStr.getDate());
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || ''));
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const d = new Date(dateStr);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
 function getSafeTodayStr() {
-  const local = getLocalDateStr(new Date());
-  const utc = new Date().toISOString().slice(0, 10);
-  return local > utc ? local : utc;
+  return getLocalDateStr(new Date());
 }
 
 class HabitsManager extends EventEmitter {
@@ -318,7 +324,7 @@ class HabitsManager extends EventEmitter {
     const now = new Date();
     const curTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const targetTime = hSettings.waEveningTime || '21:30';
-    const today = now.toISOString().slice(0, 10);
+    const today = getLocalDateStr(now);
 
     // 1. Daily Evening Briefing Prompt
     if (hSettings.waEveningPrompt) {
@@ -702,7 +708,7 @@ class HabitsManager extends EventEmitter {
   getQuests() {
     this._ensureDefaults();
     const g = this.store.get('gamification') || {};
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getLocalDateStr(new Date());
     const dayLog = this.getLog(today);
     const habits = this.getHabits(false);
     const claimedToday = (g.claimedQuests && g.claimedQuests[today]) || {};
@@ -795,7 +801,7 @@ class HabitsManager extends EventEmitter {
     if (!quest.completed) throw new Error('Quest not yet completed');
     if (quest.claimed) throw new Error('Quest already claimed today');
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getLocalDateStr(new Date());
     const g = { ...(this.store.get('gamification') || {}) };
     g.claimedQuests = { ...(g.claimedQuests || {}) };
     g.claimedQuests[today] = { ...(g.claimedQuests[today] || {}) };
@@ -846,6 +852,8 @@ class HabitsManager extends EventEmitter {
     let level = g.level || 1;
     let coins = (g.coins || 0) + Number(coinsEarned);
     let leveledUp = false;
+    let levelUps = 0;
+    let levelUpBonusCoins = 0;
 
     if (amount > 0) {
       let xpNeeded = this._xpForNextLevel(level);
@@ -853,14 +861,16 @@ class HabitsManager extends EventEmitter {
         xp -= xpNeeded;
         level += 1;
         coins += 50; // Bonus gold on level up!
+        levelUps += 1;
+        levelUpBonusCoins += 50;
         leveledUp = true;
         xpNeeded = this._xpForNextLevel(level);
       }
-    } else if (amount < 0 && xp < 0 && level > 1) {
-      level -= 1;
-      const prevXpNeeded = this._xpForNextLevel(level);
-      xp = Math.max(0, prevXpNeeded + xp);
-      coins = Math.max(0, coins - 50);
+    } else if (amount < 0) {
+      while (xp < 0 && level > 1) {
+        level -= 1;
+        xp += this._xpForNextLevel(level);
+      }
     }
 
     g.xp = Math.max(0, xp);
@@ -879,6 +889,8 @@ class HabitsManager extends EventEmitter {
       maxHp: 100,
       streakShields: g.streakShields || 0,
       leveledUp,
+      levelUps,
+      levelUpBonusCoins,
       xpNeeded,
       progressPercent: Math.min(100, Math.round((g.xp / xpNeeded) * 100)),
       titleLevel: this._getLevelTitle(g.level),
@@ -1218,8 +1230,15 @@ class HabitsManager extends EventEmitter {
       }
 
       // If transitioning to done from not-done
+      let awardedLedger = null;
       if (status === 'done' && prevStatus !== 'done') {
         const res = this.addXp(baseXp, baseCoins);
+        awardedLedger = {
+          xp: baseXp,
+          coins: baseCoins,
+          levelUpBonusCoins: res.levelUpBonusCoins || 0,
+          levelUps: res.levelUps || 0,
+        };
         gamificationDelta = {
           xpEarned: baseXp,
           coinsEarned: baseCoins,
@@ -1256,16 +1275,23 @@ class HabitsManager extends EventEmitter {
         gamificationDelta.bossDefeated = atkRes.defeated;
         gamificationDelta.manaGain = manaGain;
       } else if (prevStatus === 'done' && status !== 'done') {
-        // User unchecked or changed from done -> reverse XP & coins gracefully
-        const res = this.addXp(-baseXp, -baseCoins);
+        // Exact undo ledger: reverse the exact XP/coins awarded when this entry was completed
+        const ledger = prevEntry && prevEntry.awarded ? prevEntry.awarded : null;
+        const undoXp = ledger ? Number(ledger.xp) || 0 : baseXp;
+        const undoCoins = ledger ? (Number(ledger.coins) || 0) + (Number(ledger.levelUpBonusCoins) || 0) : baseCoins;
+        const res = this.addXp(-undoXp, -undoCoins);
         gamificationDelta = {
-          xpEarned: -baseXp,
-          coinsEarned: -baseCoins,
+          xpEarned: -undoXp,
+          coinsEarned: -undoCoins,
           currentLevel: res.level,
           currentCoins: res.coins,
         };
       }
+      day._pendingAwarded = awardedLedger;
     }
+
+    const awardedForEntry = day._pendingAwarded || (prevEntry && status === 'done' ? prevEntry.awarded : null);
+    delete day._pendingAwarded;
 
     if (!status || status === 'none') {
       delete day.habits[habitId];
@@ -1287,6 +1313,7 @@ class HabitsManager extends EventEmitter {
         note: (note || '').trim(),
         isMicroStep: Boolean(isMicroStep),
         subItems: prevSubItems,
+        ...(awardedForEntry ? { awarded: awardedForEntry } : {}),
         updatedAt: new Date().toISOString(),
       };
     }
@@ -1857,7 +1884,7 @@ class HabitsManager extends EventEmitter {
     for (let i = 0; i < 60; i++) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().slice(0, 10);
+      const dateStr = getLocalDateStr(d);
       const dayLog = logs[dateStr];
       const wd = d.getDay();
 
@@ -1964,55 +1991,69 @@ class HabitsManager extends EventEmitter {
     const habit = this.getHabit(habitId);
     if (!habit) return { current: 0, longest: 0 };
 
-    const loggedDates = Object.keys(logs).sort();
+    const loggedDates = Object.keys(logs).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
     if (loggedDates.length === 0) return { current: 0, longest: 0 };
 
-    let refDate = untilDate ? new Date(untilDate) : new Date();
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const lastLogged = loggedDates[loggedDates.length - 1];
-    if (!untilDate && (!logs[todayStr] || !logs[todayStr].habits || !logs[todayStr].habits[habitId])) {
-      refDate = new Date(lastLogged);
-    }
+    const isSuccess = (hLog) => hLog && (
+      hLog.status === 'done' ||
+      (hLog.status === 'partial' && (hLog.value / (habit.targetValue || 1)) >= 0.5)
+    );
 
+    const endDate = untilDate ? parseLocalDate(untilDate) : parseLocalDate(new Date());
+    const startDate = parseLocalDate(loggedDates[0]);
+    const endDateStr = getLocalDateStr(endDate);
+
+    // 1. Longest streak walks EVERY calendar day from first log through endDate
     let longest = 0;
     let running = 0;
-
-    for (const dateStr of loggedDates) {
-      const d = new Date(dateStr);
-      if (!this.isHabitScheduledForDate(habit, d)) continue;
-      const hLog = logs[dateStr] && logs[dateStr].habits && logs[dateStr].habits[habitId];
-      if (!hLog || hLog.status === 'fail' || hLog.status === 'none') {
-        running = 0;
-      } else if (hLog.status === 'skip') {
-        continue;
-      } else if (hLog.status === 'done' || (hLog.status === 'partial' && (hLog.value / habit.targetValue) >= 0.5)) {
-        running++;
-        if (running > longest) longest = running;
+    const cursor = new Date(startDate);
+    while (cursor <= endDate) {
+      const dateStr = getLocalDateStr(cursor);
+      if (this.isHabitScheduledForDate(habit, cursor)) {
+        const hLog = logs[dateStr] && logs[dateStr].habits && logs[dateStr].habits[habitId];
+        if (!hLog || hLog.status === 'fail' || hLog.status === 'none') {
+          running = 0;
+        } else if (hLog.status === 'skip') {
+          // Exemption preserves streak without breaking or incrementing
+        } else if (isSuccess(hLog)) {
+          running++;
+          if (running > longest) longest = running;
+        } else {
+          running = 0;
+        }
       }
+      cursor.setDate(cursor.getDate() + 1);
     }
 
+    // 2. Current strict calendar streak: if today/endDate is not logged yet, keep yesterday's streak alive
     let current = 0;
-    for (let i = 0; i <= 90; i++) {
-      const d = new Date(refDate);
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().slice(0, 10);
-      if (!this.isHabitScheduledForDate(habit, d)) continue;
-
-      const hLog = logs[dateStr] && logs[dateStr].habits && logs[dateStr].habits[habitId];
-      if (!hLog) {
-        break;
-      }
-      if (hLog.status === 'skip') {
-        continue;
-      }
-      if (hLog.status === 'done' || (hLog.status === 'partial' && (hLog.value / habit.targetValue) >= 0.5)) {
-        current++;
-      } else {
-        break;
-      }
+    const walk = new Date(endDate);
+    const endLog = logs[endDateStr] && logs[endDateStr].habits && logs[endDateStr].habits[habitId];
+    if (!endLog) {
+      walk.setDate(walk.getDate() - 1);
     }
 
-    return { current: Math.max(current, running), longest: Math.max(longest, current) };
+    for (let i = 0; i <= 3660 && walk >= startDate; i++) {
+      const dateStr = getLocalDateStr(walk);
+      if (this.isHabitScheduledForDate(habit, walk)) {
+        const hLog = logs[dateStr] && logs[dateStr].habits && logs[dateStr].habits[habitId];
+        if (!hLog || hLog.status === 'fail' || hLog.status === 'none') {
+          break;
+        }
+        if (hLog.status === 'skip') {
+          walk.setDate(walk.getDate() - 1);
+          continue;
+        }
+        if (isSuccess(hLog)) {
+          current++;
+        } else {
+          break;
+        }
+      }
+      walk.setDate(walk.getDate() - 1);
+    }
+
+    return { current, longest: Math.max(longest, current) };
   }
 
   /**
@@ -2058,9 +2099,10 @@ class HabitsManager extends EventEmitter {
     const targetMonth = (monthStr || getSafeTodayStr()).slice(0, 7);
     const dateEntries = Object.keys(logs).filter(d => d.startsWith(targetMonth)).sort();
 
-    // Data series for correlations
+    // Data series for correlations (strictly paired per day)
     const sleepSeries = [];
     const moodSeries = [];
+    const moodForStressSeries = [];
     const stressSeries = [];
     const completionSeries = [];
     const screenSeries = [];
@@ -2106,24 +2148,25 @@ class HabitsManager extends EventEmitter {
         moodLoggedDays++;
       }
 
-      // If we have both sleep and mood on same day, push to correlation arrays
+      // Pair correlation series strictly on days containing both variables
       if (hasSleep && hasMood) {
         sleepSeries.push(log.sleep.durationHours);
         moodSeries.push(log.mood.rating);
         completionSeries.push(rate);
-        if (log.stress && typeof log.stress.level === 'number') {
-          stressSeries.push(log.stress.level);
-        }
-        if (log.screenTime && typeof log.screenTime.hours === 'number') {
-          screenSeries.push(log.screenTime.hours);
-        }
+      }
+      if (hasMood && log.stress && typeof log.stress.level === 'number') {
+        moodForStressSeries.push(log.mood.rating);
+        stressSeries.push(log.stress.level);
+      }
+      if (log.screenTime && typeof log.screenTime.hours === 'number') {
+        screenSeries.push(log.screenTime.hours);
       }
     }
 
     // Pearson correlations
     const rSleepMood = HabitsManager.pearsonCorrelation(sleepSeries, moodSeries);
     const rSleepCompletion = HabitsManager.pearsonCorrelation(sleepSeries, completionSeries);
-    const rMoodStress = HabitsManager.pearsonCorrelation(moodSeries.slice(0, stressSeries.length), stressSeries);
+    const rMoodStress = HabitsManager.pearsonCorrelation(moodForStressSeries, stressSeries);
 
     // Best and worst weekday
     let bestDayIdx = 0;
@@ -2392,7 +2435,7 @@ class HabitsManager extends EventEmitter {
       for (let i = 6; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(d.getDate() - i);
-        past7Dates.push(d.toISOString().slice(0, 10));
+        past7Dates.push(getLocalDateStr(d));
       }
 
       const startDate = past7Dates[0];

@@ -474,9 +474,6 @@ const calendarEventsStore = new Store(paths.calendarEvents, { events: [] });
 const dispatchQueueStore = new Store(paths.dispatchQueue, { dispatched: {}, planned: {}, retryQueue: [] });
 const habitsStore = new Store(paths.habits, { habits: [], logs: {} });
 const habitsManager = new HabitsManager(habitsStore, () => settings.data);
-habitsManager.on('habits-changed', (habits) => broadcast('habits:changed', habits));
-habitsManager.on('log-changed', (payload) => broadcast('habits:log-changed', payload));
-habitsManager.on('gamification-updated', (gamification) => broadcast('habits:gamification-updated', gamification));
 
 const atlasEngine = new AtlasEngine({ storePath: paths.atlas, getSettings: () => settings.data });
 atlasEngine.bridgeHabitsManager(habitsManager);
@@ -869,7 +866,7 @@ habitsManager.on('log-changed', (payload) => {
 
 let lastHabitPromptDate = null;
 let lastHabitDigestWeek = null;
-let lastDayRollDate = new Date().toISOString().slice(0, 10);
+let lastDayRollDate = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 
 function scheduleMidnightRollover() {
   const now = new Date();
@@ -886,7 +883,7 @@ async function checkHabitsAutomations() {
   try {
     const hSettings = settings.get('habits') || {};
     const now = new Date();
-    const today = now.toISOString().slice(0, 10);
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const curTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
     // Midnight Rollover: automatically purge past-day habits and refresh today's schedule at 12:00 AM
@@ -6226,6 +6223,7 @@ app.on('before-quit', () => {
   globalShortcut.unregisterAll();
   try { stopOpenWaServer(); } catch { }
   try { superUrgentMonitor.stop(); } catch { }
+  try { habitsManager.stopScheduler(); } catch { }
   try { emailEngine.stop(); } catch { }
   if (INSTALL_MODE) return;
   settings.flush();
