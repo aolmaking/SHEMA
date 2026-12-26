@@ -1002,9 +1002,43 @@ function getOpenWaPaths() {
   return { dir: 'C:\\Users\\ahmed\\Apps\\OpenWA-Server', script: 'C:\\Users\\ahmed\\Apps\\OpenWA-Server\\server.js' };
 }
 
+function ensureOpenWaApiKey() {
+  const wa = settings.get('whatsapp', {}) || {};
+  if (wa.apiKey && String(wa.apiKey).length >= 16) return String(wa.apiKey);
+  const token = require('crypto').randomBytes(32).toString('hex');
+  settings.merge({ whatsapp: { ...wa, apiKey: token } });
+  return token;
+}
+
+function getOpenWaAuthDir() {
+  const target = path.join(paths.root, 'openwa-auth');
+  try {
+    if (!fs.existsSync(target)) {
+      const legacy = path.join(getOpenWaPaths().dir, 'auth_info');
+      if (fs.existsSync(legacy) && fs.readdirSync(legacy).length > 0) {
+        fs.cpSync(legacy, target, { recursive: true });
+        debugLog('Migrated OpenWA auth_info to userData/openwa-auth (original kept).');
+      } else {
+        fs.mkdirSync(target, { recursive: true });
+      }
+    }
+  } catch (err) {
+    debugLog('OpenWA auth dir migration warning: ' + (err?.message || err));
+  }
+  return target;
+}
+
+function openwaHeaders() {
+  const key = ensureOpenWaApiKey();
+  return { 'X-API-Key': key };
+}
+
 function checkOpenWaOnline() {
   return new Promise((resolve) => {
-    const req = http.get('http://127.0.0.1:2785/api/sessions/default/status', { timeout: 1500 }, (res) => {
+    const req = http.get('http://127.0.0.1:2785/api/sessions/default/status', {
+      timeout: 1500,
+      headers: openwaHeaders(),
+    }, (res) => {
       let b = '';
       res.on('data', (c) => { b += c; });
       res.on('end', () => {
@@ -1063,6 +1097,11 @@ async function startOpenWaServer() {
         detached: false,
         stdio: 'ignore',
         windowsHide: true,
+        env: {
+          ...process.env,
+          OPENWA_API_KEY: ensureOpenWaApiKey(),
+          OPENWA_AUTH_DIR: getOpenWaAuthDir(),
+        },
       });
       openwaChildProcess = child;
 
@@ -1124,7 +1163,10 @@ async function stopOpenWaServer() {
 
 function getOpenWaQr() {
   return new Promise((resolve) => {
-    const req = http.get('http://127.0.0.1:2785/api/sessions/default/qr', { timeout: 2000 }, (res) => {
+    const req = http.get('http://127.0.0.1:2785/api/sessions/default/qr', {
+      timeout: 2000,
+      headers: openwaHeaders(),
+    }, (res) => {
       let b = '';
       res.on('data', (c) => { b += c; });
       res.on('end', () => {
@@ -5221,7 +5263,10 @@ function registerIpc() {
   ipcMain.handle('openwa:stop', async () => stopOpenWaServer());
   ipcMain.handle('openwa:groups', async () => {
     return new Promise((resolve) => {
-      const req = http.get('http://127.0.0.1:2785/api/groups', { timeout: 4000 }, (res) => {
+      const req = http.get('http://127.0.0.1:2785/api/groups', {
+        timeout: 4000,
+        headers: openwaHeaders(),
+      }, (res) => {
         let b = '';
         res.on('data', c => { b += c; });
         res.on('end', () => {
