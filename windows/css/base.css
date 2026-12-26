@@ -713,11 +713,26 @@ body.resizing, body.resizing * {
   -webkit-user-select: none !important;
 }
 
-/* Zero-lag performance boost: pause all transitions, animations & pointer-events during movement/resizing */
+/* Zero-lag performance boost (D5): pause transitions, animations, grain, backdrop-filter & pointer-events during drag/resize.
+   Resting appearance is completely unchanged. */
 body.dragging *,
-body.resizing * {
+body.dragging *::before,
+body.dragging *::after,
+body.resizing *,
+body.resizing *::before,
+body.resizing *::after {
   transition: none !important;
   animation: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.dragging,
+body.resizing,
+body.dragging .plate,
+body.resizing .plate {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 body.dragging .plate > *,
@@ -730,23 +745,19 @@ body.dragging .plate::after,
 body.resizing .sheen,
 body.resizing .plate::after {
   display: none !important;
-}
-
-body.resizing .plate {
-  will-change: width, height;
+  background-image: none !important;
 }
 
 body.dragging .app-icon-widget {
-  transform: scale(1.08) !important;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+  transform: scale(1.04) !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28) !important;
   transition: none !important;
-  filter: brightness(1.06) !important;
   z-index: 1000 !important;
 }
 
 body.dragging .plate {
-  transform: scale(1.015) !important;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35) !important;
+  transform: none !important;
+  box-shadow: none !important;
   transition: none !important;
 }
 
@@ -1330,6 +1341,16 @@ body[data-app-icon="1"] .app-icon-calendar {
   animation: none !important;
   transition: none !important;
   will-change: auto !important;
+}
+
+:root[data-dormant="1"] *,
+:root[data-dormant="1"] *::before,
+:root[data-dormant="1"] *::after {
+  animation: none !important;
+  animation-play-state: paused !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 :root[data-dormant="1"] .plate::before,
