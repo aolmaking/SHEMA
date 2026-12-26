@@ -20,5 +20,8 @@
     "test:integrity": "node scripts/test_runtime_performance_and_architecture_integrity.js",
     "install-app": "node scripts/install.js"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "electron": "44.5.1"
+  }
 }

@@ -1,6 +1,8 @@
 # Dependencies
 node_modules/
-package-lock.json
+
+# Audit reports (keep out of public repo until vulnerabilities are closed)
+docs/audit/
 
 # Build, Packaging, and Distribution
 dist/
