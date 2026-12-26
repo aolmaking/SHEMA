@@ -473,7 +473,7 @@ function snapToDesktopGrid(rect, area, others = [], {
   marginY = 16,
   iconW = 56,
   iconH = 56,
-  avoidCollisions = false,
+  avoidCollisions: shouldAvoidCollisions = false,
 } = {}) {
   const col = Math.round((rect.x - area.x - marginX) / cellW);
   const row = Math.round((rect.y - area.y - marginY) / cellH);
@@ -492,7 +492,7 @@ function snapToDesktopGrid(rect, area, others = [], {
   targetX = Math.max(minX, Math.min(maxX, targetX));
   targetY = Math.max(minY, Math.min(maxY, targetY));
 
-  if (avoidCollisions && others && others.length > 0) {
+  if (shouldAvoidCollisions && others && others.length > 0) {
     const isOccupied = (testCol, testRow, testX, testY) => others.some((o) => {
       if (!o || typeof o.x !== 'number' || typeof o.y !== 'number') return false;
       const ow = o.width || iconW;

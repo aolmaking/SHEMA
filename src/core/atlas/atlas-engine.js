@@ -673,7 +673,7 @@ class AtlasEngine extends EventEmitter {
         this.bus.dispatch(event);
       } else if (status === 'skip') {
         const event = createAtlasEvent({
-          eventType: ATLAS_EVENT_TYPES.EXEMPTION_RECORDED,
+          eventType: ATLAS_EVENT_TYPES.HABIT_EXEMPTED,
           occurredAt: new Date().toISOString(),
           source: 'habit_core',
           entityId: habitId,

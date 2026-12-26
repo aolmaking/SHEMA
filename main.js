@@ -13,6 +13,7 @@ if (process.env.WIDGETS_DATA_DIR) {
 }
 
 const fs = require('fs');
+const os = require('os');
 const { createAsyncLogger } = require('./src/core/async-logger');
 const _debugLogger = createAsyncLogger(
   () => path.join(app.getPath('userData'), 'app-debug.log'),
