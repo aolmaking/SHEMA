@@ -142,7 +142,7 @@ const ATLAS_AI_SYSTEM_PROMPT = `
 function buildMiroContextPayload(atlasState, habitsManager, lang = 'ar') {
   const isEn = (lang === 'en');
   const now = new Date();
-  const todayStr = now.toISOString().slice(0, 10);
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const hour = now.getHours();
 
   // Time of day
@@ -164,33 +164,42 @@ function buildMiroContextPayload(atlasState, habitsManager, lang = 'ar') {
   let activeHabitsCount = 0;
   let last7DaysRate = 0;
 
+  const allLogs = habitsManager && typeof habitsManager.getAllLogs === 'function'
+    ? (habitsManager.getAllLogs() || {})
+    : (habitsManager?.state?.logs || {});
+  const isEntryDone = (entry) => entry === 'done' || entry === true || entry?.status === 'done';
+
   if (habitsManager) {
     try {
-      const allHabits = typeof habitsManager.getAllHabits === 'function'
-        ? habitsManager.getAllHabits()
-        : (habitsManager.habits || []);
+      const allHabits = typeof habitsManager.getHabits === 'function'
+        ? habitsManager.getHabits(false)
+        : (typeof habitsManager.getAllHabits === 'function'
+          ? habitsManager.getAllHabits()
+          : (habitsManager.habits || []));
 
       const active = allHabits.filter(h => !h.archived);
       activeHabitsCount = active.length;
 
       // Today's status
-      const logs = habitsManager.state?.logs || {};
-      const todayLog = logs[todayStr]?.habits || {};
+      const todayLog = allLogs[todayStr]?.habits || {};
 
       active.forEach(h => {
         const status = todayLog[h.id];
-        if (status === 'done' || status === true) {
-          habitsToday.completed.push({ name: h.name || h.title, category: h.category });
+        if (isEntryDone(status)) {
+          habitsToday.completed.push({ name: h.title || h.name, category: h.category });
           habitsToday.completedCount++;
         } else {
-          habitsToday.pending.push({ name: h.name || h.title, category: h.category });
+          habitsToday.pending.push({ name: h.title || h.name, category: h.category });
         }
         habitsToday.total++;
       });
 
-      // Max streak (approximate from active habits)
+      // Max streak from active habits
       active.forEach(h => {
-        const streak = h.streak || h.currentStreak || 0;
+        const computed = typeof habitsManager.calculateStreak === 'function'
+          ? (habitsManager.calculateStreak(h.id)?.current || 0)
+          : 0;
+        const streak = computed || h.streak || h.currentStreak || 0;
         if (streak > maxStreak) maxStreak = streak;
       });
 
@@ -200,11 +209,11 @@ function buildMiroContextPayload(atlasState, habitsManager, lang = 'ar') {
       for (let i = 0; i < 7; i++) {
         const d = new Date(now);
         d.setDate(d.getDate() - i);
-        const ds = d.toISOString().slice(0, 10);
-        const dayLog = logs[ds]?.habits || {};
+        const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const dayLog = allLogs[ds]?.habits || {};
         active.forEach(h => {
           totalPossible++;
-          if (dayLog[h.id] === 'done' || dayLog[h.id] === true) totalDone++;
+          if (isEntryDone(dayLog[h.id])) totalDone++;
         });
       }
       last7DaysRate = totalPossible > 0 ? Math.round((totalDone / totalPossible) * 100) : 0;
@@ -219,8 +228,8 @@ function buildMiroContextPayload(atlasState, habitsManager, lang = 'ar') {
   let stressData = { recent: [] };
   let screenTimeData = { avg: null };
 
-  if (habitsManager?.state?.logs) {
-    const logs = habitsManager.state.logs;
+  if (Object.keys(allLogs).length > 0) {
+    const logs = allLogs;
     const sleepHours = [];
     const moods = [];
     const stresses = [];
@@ -229,7 +238,7 @@ function buildMiroContextPayload(atlasState, habitsManager, lang = 'ar') {
     for (let i = 0; i < 7; i++) {
       const d = new Date(now);
       d.setDate(d.getDate() - i);
-      const ds = d.toISOString().slice(0, 10);
+      const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const sleepMood = logs[ds]?.sleepMood;
       if (sleepMood) {
         if (sleepMood.sleepHours != null) sleepHours.push(sleepMood.sleepHours);

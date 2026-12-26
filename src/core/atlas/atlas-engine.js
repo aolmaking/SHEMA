@@ -95,11 +95,20 @@ class AtlasEngine extends EventEmitter {
     });
     this.store.addLivingMaterials(earnedMaterials);
 
-    // Increment total actions count
+    // Increment total actions & behavioral skill counters
     if (!this.store.data.wayfinder.totalActions) {
       this.store.data.wayfinder.totalActions = 0;
     }
     this.store.data.wayfinder.totalActions += 1;
+    if (isMicroStep) {
+      this.store.data.wayfinder.microStepsCount = (this.store.data.wayfinder.microStepsCount || 0) + 1;
+    }
+    if (event.payload?.environmentPrep) {
+      this.store.data.wayfinder.environmentPrepsCount = (this.store.data.wayfinder.environmentPrepsCount || 0) + 1;
+    }
+    if (event.payload?.reawakened) {
+      this.store.data.wayfinder.reawakenedHabitsCount = (this.store.data.wayfinder.reawakenedHabitsCount || 0) + 1;
+    }
 
     // 3. Resolve & award Affinity points
     const affinity = CATEGORY_AFFINITY_MAP[category] || 'DIS';
@@ -126,10 +135,16 @@ class AtlasEngine extends EventEmitter {
 
     // 6. Evaluate Astrolabe Behavioral Skills
     const habitsList = this._habitsManager?.getHabits ? this._habitsManager.getHabits(false) : [];
+    const wfForSkills = this.store.data.wayfinder;
     const skillsEval = AtlasSkillsEngine.evaluateSkills(
-      { totalActions: this.store.data.wayfinder.totalActions },
+      {
+        totalActions: wfForSkills.totalActions || 0,
+        microStepsCount: wfForSkills.microStepsCount || 0,
+        environmentPrepsCount: wfForSkills.environmentPrepsCount || 0,
+        reawakenedHabitsCount: wfForSkills.reawakenedHabitsCount || 0,
+      },
       habitsList,
-      this.store.data.wayfinder.unlockedSkills || []
+      wfForSkills.unlockedSkills || []
     );
 
     if (skillsEval.newlyUnlocked.length > 0) {
@@ -490,14 +505,16 @@ class AtlasEngine extends EventEmitter {
     const atlasConf = settings?.atlas || {};
 
     if (atlasConf.aiEnabled && atlasConf.apiKey && atlasConf.apiKey.trim()) {
-      const { consultMiroWithAi } = require('./atlas-ai');
+      const { consultMiroWithAi, buildMiroContextPayload } = require('./atlas-ai');
       const wayfinderState = this.store.data.wayfinder || {};
+      const contextPayload = buildMiroContextPayload(this.getDashboardState(lang), this._habitsManager, lang);
       return consultMiroWithAi({
         apiKey: atlasConf.apiKey.trim(),
         model: atlasConf.model || 'gemini-flash-lite-latest',
         modeKey,
         userQuestion,
         wayfinderState,
+        contextPayload,
         lang,
       }).then(aiRes => {
         if (aiRes && aiRes.ok && aiRes.text) {
@@ -540,8 +557,8 @@ class AtlasEngine extends EventEmitter {
     // Pick an active habit from HabitsManager
     let targetHabit = null;
     if (this._habitsManager) {
-      const allHabits = typeof this._habitsManager.getAllHabits === 'function'
-        ? this._habitsManager.getAllHabits()
+      const allHabits = typeof this._habitsManager.getHabits === 'function'
+        ? this._habitsManager.getHabits(false)
         : (this._habitsManager.habits || []);
       const active = allHabits.filter(h => !h.archived);
       if (active.length > 0) {
@@ -550,7 +567,7 @@ class AtlasEngine extends EventEmitter {
     }
 
     const isEn = (lang === 'en');
-    const habitName = targetHabit?.name || (isEn ? 'Daily Practice' : 'الممارسة اليومية');
+    const habitName = targetHabit?.title || targetHabit?.name || (isEn ? 'Daily Practice' : 'الممارسة اليومية');
     const habitId = targetHabit?.id || 'general';
 
     const quest = {
@@ -572,12 +589,14 @@ class AtlasEngine extends EventEmitter {
     const atlasConf = settings?.atlas || {};
     if (atlasConf.aiEnabled && atlasConf.apiKey && atlasConf.apiKey.trim()) {
       try {
-        const { generateDailyQuestWithAi } = require('./atlas-ai');
+        const { generateDailyQuestWithAi, buildMiroContextPayload } = require('./atlas-ai');
         const wayfinderState = this.store.data.wayfinder || {};
+        const contextPayload = buildMiroContextPayload(this.getDashboardState(lang), this._habitsManager, lang);
         const aiRes = await generateDailyQuestWithAi({
           apiKey: atlasConf.apiKey.trim(),
           model: atlasConf.model || 'gemini-flash-lite-latest',
           habit: targetHabit,
+          contextPayload,
           wayfinderState,
           lang,
         });
@@ -727,7 +746,12 @@ class AtlasEngine extends EventEmitter {
     // Phase 2: Astrolabe Behavioral Skills
     const habitsList = this._habitsManager?.getHabits ? this._habitsManager.getHabits(false) : [];
     const skillsEval = AtlasSkillsEngine.evaluateSkills(
-      { totalActions: wf.totalActions || 0 },
+      {
+        totalActions: wf.totalActions || 0,
+        microStepsCount: wf.microStepsCount || 0,
+        environmentPrepsCount: wf.environmentPrepsCount || 0,
+        reawakenedHabitsCount: wf.reawakenedHabitsCount || 0,
+      },
       habitsList,
       wf.unlockedSkills || []
     );

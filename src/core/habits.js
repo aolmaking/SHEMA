@@ -1143,6 +1143,7 @@ class HabitsManager extends EventEmitter {
     const list = (this.store.get('habits') || []).filter(h => h.id !== id);
     this.store.set('habits', list);
     this.emit('habits-changed', list);
+    this.emit('habit-deleted', { habitId: id });
     return true;
   }
 

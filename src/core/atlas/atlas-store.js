@@ -99,7 +99,7 @@ function getDefaultAtlasState() {
 
 class AtlasStore {
   constructor(filePath = null) {
-    const file = filePath || path.join(paths.root, 'atlas-data.json');
+    const file = filePath || paths.atlas;
     this.store = new Store(file, getDefaultAtlasState());
     this._ensureStructure();
   }
