@@ -7,23 +7,27 @@ console.log('Testing Peek Window Theme & Modern UI Overhaul...');
 
 const peekHtmlPath = path.join(__dirname, '..', 'windows', 'peek.html');
 const peekHtml = fs.readFileSync(peekHtmlPath, 'utf8');
+const peekJsPath = path.join(__dirname, '..', 'windows', 'js', 'peek.js');
+const peekJs = fs.readFileSync(peekJsPath, 'utf8');
 
 const mainJsPath = path.join(__dirname, '..', 'main.js');
 const mainJs = fs.readFileSync(mainJsPath, 'utf8');
 
-// 1. Check base.css link
+// 1. Check base.css link and external script (P3.1 CSP hardening)
 assert(peekHtml.includes('<link rel="stylesheet" href="css/base.css">'), 'peek.html must link css/base.css');
+assert(peekHtml.includes('<script src="js/peek.js"></script>'), 'peek.html must load external js/peek.js');
 
-// 2. Check dynamic theme and accent handling in JS
-assert(peekHtml.includes("root.setAttribute('data-theme', theme)"), 'peek.html must dynamically set data-theme');
-assert(peekHtml.includes("root.style.setProperty('--accent', accent)"), 'peek.html must dynamically set --accent');
+// 2. Check dynamic theme and accent handling in JS (with P3.1 input validation)
+assert(peekJs.includes("root.setAttribute('data-theme', String(theme))"), 'peek.js must dynamically set data-theme');
+assert(peekJs.includes("root.style.setProperty('--accent', accent.trim())"), 'peek.js must dynamically set --accent');
 
-// 3. Check modern UI elements in peek.html
-assert(peekHtml.includes('pomo-ring-svg'), 'peek.html must include Pomodoro SVG ring');
-assert(peekHtml.includes('cal-peek-date-badge'), 'peek.html must include Calendar date badge');
-assert(peekHtml.includes('peek-progress-track'), 'peek.html must include universal progress track');
-assert(peekHtml.includes('peek-live-dot'), 'peek.html must include pulsing live dot');
-assert(peekHtml.includes('⤢ انقر للاستعادة'), 'peek.html must include sleek restore hint');
+// 3. Check modern UI elements in peek.html / peek.js
+const combined = peekHtml + '\n' + peekJs;
+assert(combined.includes('pomo-ring-svg'), 'peek must include Pomodoro SVG ring');
+assert(combined.includes('cal-peek-date-badge'), 'peek must include Calendar date badge');
+assert(combined.includes('peek-progress-track'), 'peek must include universal progress track');
+assert(combined.includes('peek-live-dot'), 'peek must include pulsing live dot');
+assert(combined.includes('⤢ انقر للاستعادة'), 'peek must include sleek restore hint');
 
 // 4. Check main.js win:showPeek enriched data payload
 assert(mainJs.includes("currentTheme = settings.get('theme')"), 'main.js must read current theme');

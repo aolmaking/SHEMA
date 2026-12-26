@@ -22,10 +22,12 @@ assert.ok(!m[0].includes('2785'), 'stopOpenWaServer must not blindly kill port 2
     openwaChildProcess: null,
     checkOpenWaOnline: async () => ({ online }),
     getOpenWaPaths: () => ({ dir: 'C:\\fake', script: 'C:\\fake\\server.js' }),
+    ensureOpenWaApiKey: () => 'test-openwa-key',
+    getOpenWaAuthDir: () => 'C:\\fake\\openwa-auth',
     getNodeExecutable: () => 'node',
     debugLog: () => {},
     fs: { existsSync: () => true },
-    process: { platform: 'win32' },
+    process: { platform: 'win32', env: {} },
     setTimeout,
     clearTimeout,
     require: (name) => {

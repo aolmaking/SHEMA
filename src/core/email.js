@@ -193,12 +193,21 @@ function parseMime(raw) {
 }
 
 class EmailEngine extends EventEmitter {
-  constructor(getSettings) {
+  constructor(filePathOrGetSettings, maybeGetSettings) {
     super();
-    this.getSettings = getSettings || (() => ({}));
-    this.store = new Store(paths.emails, { items: [], unreadCount: 0 });
+    if (typeof filePathOrGetSettings === 'function') {
+      this.store = new Store(paths.emails, { items: [], unreadCount: 0 });
+      this.getSettings = filePathOrGetSettings;
+    } else {
+      const storePath = typeof filePathOrGetSettings === 'string' && filePathOrGetSettings
+        ? filePathOrGetSettings
+        : paths.emails;
+      this.store = new Store(storePath, { items: [], unreadCount: 0 });
+      this.getSettings = typeof maybeGetSettings === 'function' ? maybeGetSettings : (() => ({}));
+    }
     this.pollTimer = null;
     this.idleClient = null;
+    this.idleReconnectTimer = null;
     this.running = false;
     this.detailCache = new Map();
     this._checking = false;

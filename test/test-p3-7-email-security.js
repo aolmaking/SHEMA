@@ -45,4 +45,16 @@ assert.ok(frameSrc.includes('DOMPurify.sanitize'), 'Email renderer must sanitize
 assert.ok(frameSrc.includes("default-src 'none'"), 'Email iframe srcdoc must embed strict CSP');
 assert.ok(frameSrc.includes("img-src data:;"), 'Email iframe must block remote images by default');
 
+// 5. EmailEngine preserves (storePath, getSettings) constructor used by main.js
+const os = require('os');
+const tmpEmailPath = path.join(os.tmpdir(), `shema-email-ctor-${process.pid}-${Date.now()}.json`);
+try {
+  const e2 = new email.EmailEngine(tmpEmailPath, () => ({ email: { enabled: false, user: 'a@b.c' } }));
+  assert.strictEqual(e2.config.user, 'a@b.c', '2-arg constructor must wire getSettings');
+  const e1 = new email.EmailEngine(() => ({ email: { enabled: false, user: 'x@y.z' } }));
+  assert.strictEqual(e1.config.user, 'x@y.z', '1-arg constructor must wire getSettings');
+} finally {
+  fs.rmSync(tmpEmailPath, { force: true });
+}
+
 console.log('PASS test-p3-7-email-security');

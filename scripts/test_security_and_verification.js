@@ -43,7 +43,7 @@ console.log('✅ Google Classroom refreshToken preservation & authError handling
 // 2. Test Email Error & Safe IMAP Interval
 console.log('\n--- 2. Testing Email Security, Polling & Error Event Handling ---');
 const emailCode = fs.readFileSync(path.join(__dirname, '../src/core/email.js'), 'utf8');
-assert.ok(emailCode.includes('this.emit(\'error\', errMsg)'), 'emailEngine must emit error event');
+assert.ok(emailCode.includes("this.emit('error',"), 'emailEngine must emit error event');
 
 const mainCode = fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8');
 assert.ok(mainCode.includes("emailEngine.on('error'"), 'main.js must listen to email error and broadcast to renderer');

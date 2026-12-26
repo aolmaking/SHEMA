@@ -34,22 +34,22 @@ assert(shellSrc.includes('window.widgets?.openExternal'), 'shell.js must call op
 assert(shellSrc.includes('e.preventDefault()'), 'shell.js must prevent default navigation');
 console.log('✅ shell.js universal anchor interception verified.');
 
-// 3. Verify windows/js/email-view.js dedicated handling
+// 3. Verify windows/js/email-view.js dedicated handling (HTML body isolated in sandboxed iframe per P3.7)
 console.log('\n[3/4] Verifying windows/js/email-view.js email link interception...');
 const emailViewSrc = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'email-view.js'), 'utf8');
 
 assert(emailViewSrc.includes("e.target.closest('a')"), 'email-view.js must detect clicks on anchor links');
 assert(emailViewSrc.includes('window.widgets?.openExternal'), 'email-view.js must route links to openExternal');
-assert(emailViewSrc.includes("setAttribute('target', '_blank')"), 'email-view.js must mark body links with target _blank');
+assert(emailViewSrc.includes('EmailSafeRender.renderSandboxedEmailHtml'), 'email-view.js must isolate HTML body in sandboxed iframe');
 console.log('✅ email-view.js email links routing verified.');
 
-// 4. Verify windows/js/email.js in-widget reader handling
+// 4. Verify windows/js/email.js in-widget reader handling (HTML body isolated in sandboxed iframe per P3.7)
 console.log('\n[4/5] Verifying windows/js/email.js in-widget email link interception...');
 const emailSrc = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'email.js'), 'utf8');
 
 assert(emailSrc.includes("e.target.closest('a')"), 'email.js must detect clicks on anchor links');
 assert(emailSrc.includes('window.widgets?.openExternal'), 'email.js must route links to openExternal');
-assert(emailSrc.includes("setAttribute('target', '_blank')"), 'email.js must mark body links with target _blank');
+assert(emailSrc.includes('EmailSafeRender.renderSandboxedEmailHtml'), 'email.js must isolate HTML body in sandboxed iframe');
 console.log('✅ email.js in-widget email links routing verified.');
 
 // 5. Verify Google Chrome Profile Selection & Settings Integration
