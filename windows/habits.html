@@ -1,14 +1,16 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-title-key="habits.title" data-kind="widget" data-page="habits">
+
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; img-src 'self' data:;">
+    content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; img-src 'self' data:;">
   <title>العادات والعافية</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/widget-icons-3d.css">
   <link rel="stylesheet" href="css/habits.css">
 </head>
+
 <body>
   <div class="plate tile-plate" id="habitsPlate" data-drag>
     <!-- Particle Celebration Canvas -->
@@ -20,19 +22,28 @@
     <header class="head">
       <div class="head-icon" id="headIcon">
         <span class="habits-badge-icon" id="habitsBadgeIcon">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"/>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z" />
           </svg>
         </span>
       </div>
       <div class="head-text">
         <div class="head-title-row">
           <span class="head-title" data-i18n="habits.title">العادات والعافية</span>
-          <div class="gamification-pill" id="gamificationHeaderPill" title="مستوى البطل والعملات الذهبية" data-i18n-title="habits.gamificationTooltip">
+          <div class="gamification-pill" id="gamificationHeaderPill" title="مستوى البطل والعملات الذهبية"
+            data-i18n-title="habits.gamificationTooltip">
             <span class="lvl-tag" id="lvlTag">المستوى 1</span>
-            <span class="coins-tag"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" style="display: inline-block; vertical-align: middle; margin-inline-end: 2px;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span id="coinsVal">0</span></span>
+            <span class="coins-tag"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"
+                style="display: inline-block; vertical-align: middle; margin-inline-end: 2px;">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.5" />
+              </svg><span id="coinsVal">0</span></span>
           </div>
-          <div class="atlas-mini-mote" id="atlasMiniMiroMote" title="ميرو: أطلس العوالم الحيّة" style="display: inline-flex; align-items: center; cursor: pointer; margin-inline: 4px; font-size: 13px;">✨</div>
+          <div class="atlas-mini-mote" id="atlasMiniMiroMote" title="ميرو: أطلس العوالم الحيّة"
+            style="display: inline-flex; align-items: center; cursor: pointer; margin-inline: 4px; font-size: 13px;">✨
+          </div>
           <span class="dwi-badge" id="dwiBadge" title="مؤشر العافية اليومي المركب" data-i18n-title="habits.dwiTitle">
             <span class="dwi-dot"></span>
             <span class="dwi-val" id="dwiVal">—</span>
@@ -41,60 +52,76 @@
         <div class="head-sub" id="habitsSummary">—</div>
       </div>
       <div class="head-actions">
-        <button class="icon-btn" id="openDashboardBtn" title="لوحة التحليلات والبوليت جورنال" data-i18n-title="habits.openDashboard">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="9" rx="1.5"/>
-            <rect x="14" y="3" width="7" height="5" rx="1.5"/>
-            <rect x="14" y="12" width="7" height="9" rx="1.5"/>
-            <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+        <button class="icon-btn" id="openDashboardBtn" title="لوحة التحليلات والبوليت جورنال"
+          data-i18n-title="habits.openDashboard">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+            <rect x="3" y="16" width="7" height="5" rx="1.5" />
           </svg>
         </button>
-        <button class="icon-btn" id="quickJournalBtn" title="تدوين وتأمل سريع (Micro-Journal)" data-i18n-title="habits.quickJournal">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"/>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        <button class="icon-btn" id="quickJournalBtn" title="تدوين وتأمل سريع (Micro-Journal)"
+          data-i18n-title="habits.quickJournal">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
           </svg>
         </button>
-        <button class="icon-btn" id="waShareBtn" title="إرسال تقرير اليوم إلى واتساب" data-i18n-title="habits.sendWaTitle">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        <button class="icon-btn" id="waShareBtn" title="إرسال تقرير اليوم إلى واتساب"
+          data-i18n-title="habits.sendWaTitle">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
           </svg>
         </button>
         <button class="icon-btn" id="quickAddBtn" title="إضافة عادة جديدة" data-i18n-title="habits.addHabit">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 5v14M5 12h14"/>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
-        <button class="icon-btn" id="habitsFocusToggleBtn" title="تبديل وضع التركيز على العادات (إخفاء البطاقات العلوية وتوسيع مساحة العادات)" data-i18n-title="habits.toggleFocusMode">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="4 14 10 14 10 20"/>
-            <polyline points="20 10 14 10 14 4"/>
-            <line x1="14" y1="10" x2="21" y2="3"/>
-            <line x1="3" y1="21" x2="10" y2="14"/>
+        <button class="icon-btn" id="habitsFocusToggleBtn"
+          title="تبديل وضع التركيز على العادات (إخفاء البطاقات العلوية وتوسيع مساحة العادات)"
+          data-i18n-title="habits.toggleFocusMode">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 14 10 14 10 20" />
+            <polyline points="20 10 14 10 14 4" />
+            <line x1="14" y1="10" x2="21" y2="3" />
+            <line x1="3" y1="21" x2="10" y2="14" />
           </svg>
         </button>
-        <button class="icon-btn" id="habitsViewControlBtn" title="تخصيص الواجهة والتحكم بالعرض" data-i18n-title="habits.viewControlsTitle">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="4" y1="21" x2="4" y2="14"/>
-            <line x1="4" y1="10" x2="4" y2="3"/>
-            <line x1="12" y1="21" x2="12" y2="12"/>
-            <line x1="12" y1="8" x2="12" y2="3"/>
-            <line x1="20" y1="21" x2="20" y2="16"/>
-            <line x1="20" y1="12" x2="20" y2="3"/>
-            <line x1="1" y1="14" x2="7" y2="14"/>
-            <line x1="9" y1="8" x2="15" y2="8"/>
-            <line x1="17" y1="16" x2="23" y2="16"/>
+        <button class="icon-btn" id="habitsViewControlBtn" title="تخصيص الواجهة والتحكم بالعرض"
+          data-i18n-title="habits.viewControlsTitle">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
           </svg>
         </button>
         <button class="icon-btn" id="settingsBtn" data-i18n-title="common.settings">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.5.55.88 1.06 1H21a2 2 0 1 1 0 4h-.09c-.51.12-.92.5-1.06 1z"/>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.5.55.88 1.06 1H21a2 2 0 1 1 0 4h-.09c-.51.12-.92.5-1.06 1z" />
           </svg>
         </button>
         <button class="icon-btn danger" id="closeBtn" data-i18n-title="common.hide">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6 6 18M6 6l12 12"/>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
       </div>
@@ -162,12 +189,18 @@
             </optgroup>
           </select>
           <div class="segmented-control" id="popoverTheme" style="margin-top: 6px;">
-            <button class="seg-btn" data-theme="match" title="مطابق لمظهر البرنامج" data-i18n-title="habits.themeMatchTitle" data-i18n="habits.themeMatchShort">✨ متطابق</button>
-            <button class="seg-btn" data-theme="dotgrid" title="كراسة منقطة" data-i18n-title="habits.themeDotgridTitle" data-i18n="habits.themeDotgridShort">🎯 منقط</button>
-            <button class="seg-btn" data-theme="graphpaper" title="ورق مربعات" data-i18n-title="habits.themeGraphpaperTitle" data-i18n="habits.themeGraphpaperShort">📐 مربعات</button>
-            <button class="seg-btn" data-theme="sketch" title="كروكي رصاص" data-i18n-title="habits.themeSketchTitle" data-i18n="habits.themeSketchShort">✏️ كروكي</button>
-            <button class="seg-btn" data-theme="notebook" title="كراسة مسطرة" data-i18n-title="habits.themeNotebookTitle" data-i18n="habits.themeNotebookShort">📝 كراسة</button>
-            <button class="seg-btn active" data-theme="dark-modern" title="داكن عصري" data-i18n-title="habits.themeDarkTitle" data-i18n="habits.themeDarkShort">🌙 داكن</button>
+            <button class="seg-btn" data-theme="match" title="مطابق لمظهر البرنامج"
+              data-i18n-title="habits.themeMatchTitle" data-i18n="habits.themeMatchShort">✨ متطابق</button>
+            <button class="seg-btn" data-theme="dotgrid" title="كراسة منقطة" data-i18n-title="habits.themeDotgridTitle"
+              data-i18n="habits.themeDotgridShort">🎯 منقط</button>
+            <button class="seg-btn" data-theme="graphpaper" title="ورق مربعات"
+              data-i18n-title="habits.themeGraphpaperTitle" data-i18n="habits.themeGraphpaperShort">📐 مربعات</button>
+            <button class="seg-btn" data-theme="sketch" title="كروكي رصاص" data-i18n-title="habits.themeSketchTitle"
+              data-i18n="habits.themeSketchShort">✏️ كروكي</button>
+            <button class="seg-btn" data-theme="notebook" title="كراسة مسطرة"
+              data-i18n-title="habits.themeNotebookTitle" data-i18n="habits.themeNotebookShort">📝 كراسة</button>
+            <button class="seg-btn active" data-theme="dark-modern" title="داكن عصري"
+              data-i18n-title="habits.themeDarkTitle" data-i18n="habits.themeDarkShort">🌙 داكن</button>
           </div>
         </div>
 
@@ -175,21 +208,36 @@
         <div class="popover-section">
           <label class="pop-label" data-i18n="habits.componentsToggle">عناصر الواجهة المرئية</label>
           <div class="pop-switches-grid">
-            <label class="pop-switch-item highlight"><input type="checkbox" id="popHabitsFocusMode"> <span data-i18n="habits.habitsFocusMode">🎯 وضع التركيز على العادات</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowWeekStrip" checked> <span data-i18n="habits.showWeekStrip">📅 شريط أيام الأسبوع</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowStreak" checked> <span data-i18n="habits.showStreak">🔥 عداد السلسلة</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowStrength" checked> <span data-i18n="habits.showStrength">⚡ قوة العادة %</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowUrgency" checked> <span data-i18n="habits.showUrgency">⚠️ شارة الاستحقاق والتأخير %</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowPomodoro" checked> <span data-i18n="habits.showPomodoro">⏱️ زر بومودورو السريع</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowProgressBar" checked> <span data-i18n="habits.showProgressBar">📊 شريط التقدم اليومي</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowMiniStrip" checked> <span data-i18n="habits.showMiniStrip">📅 شريط الـ 7 أيام</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowRoutines" checked> <span data-i18n="habits.showRoutines">☀️ فترات الروتين</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowFooterCheckin" checked> <span data-i18n="habits.showFooterCheckin">🛌 تسجيل المزاج والنوم</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowMindsetSpark"> <span data-i18n="habits.showMindsetSpark">✨ حكمة اليوم التحفيزية</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowGamification" checked> <span data-i18n="habits.showGamification">🪙 شارة البطل والعملات</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowQuickJournal" checked> <span data-i18n="habits.showQuickJournal">✍️ زر التدوين السريع</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowAtlasBar" checked> <span data-i18n="habits.showAtlasBar">🌌 شريط أطلس وميرو المصغر</span></label>
-            <label class="pop-switch-item"><input type="checkbox" id="popShowSoundEffects" checked> <span data-i18n="habits.showSoundEffects">🔊 المؤثرات الصوتية</span></label>
+            <label class="pop-switch-item highlight"><input type="checkbox" id="popHabitsFocusMode"> <span
+                data-i18n="habits.habitsFocusMode">🎯 وضع التركيز على العادات</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowWeekStrip" checked> <span
+                data-i18n="habits.showWeekStrip">📅 شريط أيام الأسبوع</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowStreak" checked> <span
+                data-i18n="habits.showStreak">🔥 عداد السلسلة</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowStrength" checked> <span
+                data-i18n="habits.showStrength">⚡ قوة العادة %</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowUrgency" checked> <span
+                data-i18n="habits.showUrgency">⚠️ شارة الاستحقاق والتأخير %</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowPomodoro" checked> <span
+                data-i18n="habits.showPomodoro">⏱️ زر بومودورو السريع</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowProgressBar" checked> <span
+                data-i18n="habits.showProgressBar">📊 شريط التقدم اليومي</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowMiniStrip" checked> <span
+                data-i18n="habits.showMiniStrip">📅 شريط الـ 7 أيام</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowRoutines" checked> <span
+                data-i18n="habits.showRoutines">☀️ فترات الروتين</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowFooterCheckin" checked> <span
+                data-i18n="habits.showFooterCheckin">🛌 تسجيل المزاج والنوم</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowMindsetSpark"> <span
+                data-i18n="habits.showMindsetSpark">✨ حكمة اليوم التحفيزية</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowGamification" checked> <span
+                data-i18n="habits.showGamification">🪙 شارة البطل والعملات</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowQuickJournal" checked> <span
+                data-i18n="habits.showQuickJournal">✍️ زر التدوين السريع</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowAtlasBar" checked> <span
+                data-i18n="habits.showAtlasBar">🌌 شريط أطلس وميرو المصغر</span></label>
+            <label class="pop-switch-item"><input type="checkbox" id="popShowSoundEffects" checked> <span
+                data-i18n="habits.showSoundEffects">🔊 المؤثرات الصوتية</span></label>
           </div>
         </div>
       </div>
@@ -197,23 +245,38 @@
 
     <!-- View Switcher Carousel Navigation: Checklist ❮❯ Mini Bujo Matrix ❮❯ Mini Sleep & Mood -->
     <div class="habits-view-nav" id="habitsViewNav">
-      <button class="view-nav-arrow" id="btnPrevView" title="العرض السابق (سهم يسار)" data-i18n-title="habits.prevView">❮</button>
+      <button class="view-nav-arrow" id="btnPrevView" title="العرض السابق (سهم يسار)"
+        data-i18n-title="habits.prevView">❮</button>
       <div class="view-pills-row" id="viewPillsRow">
         <div class="view-pill-indicator" id="habitsViewIndicator"></div>
         <button class="view-pill-btn active" data-view="checklist" id="viewBtnChecklist">
-          <svg class="pill-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <svg class="pill-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
           <span data-i18n="habits.viewChecklist">قائمة اليوم</span>
         </button>
         <button class="view-pill-btn" data-view="mini-bujo" id="viewBtnBujo">
-          <svg class="pill-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <svg class="pill-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
           <span data-i18n="habits.viewMiniBujo">مصفوفة الشهر</span>
         </button>
         <button class="view-pill-btn" data-view="mini-sleep" id="viewBtnSleep">
-          <svg class="pill-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="pill-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
           <span data-i18n="habits.viewMiniSleep">النوم والمزاج</span>
         </button>
       </div>
-      <button class="view-nav-arrow" id="btnNextView" title="العرض التالي (سهم يمين)" data-i18n-title="habits.nextView">❯</button>
+      <button class="view-nav-arrow" id="btnNextView" title="العرض التالي (سهم يمين)"
+        data-i18n-title="habits.nextView">❯</button>
     </div>
 
     <!-- VIEW 1: DAILY CHECKLIST & ROUTINES -->
@@ -231,7 +294,8 @@
             <div class="ring-svg-box">
               <svg class="habits-ring-svg" viewBox="0 0 64 64" width="52" height="52">
                 <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
-                <circle class="ring-fg" id="habitsRingFg" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+                <circle class="ring-fg" id="habitsRingFg" cx="32" cy="32" r="26" stroke-dasharray="163.36"
+                  stroke-dashoffset="163.36"></circle>
               </svg>
               <span class="ring-center-pct" id="ringCenterPct">0%</span>
             </div>
@@ -249,9 +313,10 @@
         <div class="hero-bento-card hero-focus-card" id="heroFocusCard">
           <div class="focus-card-header">
             <div class="focus-badge-tag">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9"/>
-                <polyline points="12 6 12 12 16 14"/>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
               <span id="heroFocusBadgeText">جلسة تركيز</span>
             </div>
@@ -261,7 +326,7 @@
             <div class="focus-habit-label" id="heroFocusHabitTitle">جلسة تركيز بومودورو</div>
             <button type="button" class="btn-hero-focus" id="heroFocusActionBtn" title="بدء جلسة تركيز بالبومودورو">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
-                <polygon points="5 3 19 12 5 21 5 3"/>
+                <polygon points="5 3 19 12 5 21 5 3" />
               </svg>
               <span id="heroFocusBtnText">بدء التركيز</span>
             </button>
@@ -272,8 +337,10 @@
         <div class="hero-bento-card hero-streak-card" id="heroStreakCard">
           <div class="hero-streak-main" id="heroStreakMain">
             <div class="hero-flame-box">
-              <svg class="hero-flame-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"/>
+              <svg class="hero-flame-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z" />
               </svg>
             </div>
             <div class="hero-streak-text">
@@ -286,7 +353,8 @@
           </div>
           <div class="hero-streak-badges">
             <div class="hero-badge-chip record" id="heroBestChip">🏆 قياسي: 0 يوم</div>
-            <div class="hero-badge-chip dwi" id="heroDwiChip" title="مؤشر العافية اليومي المركب" data-i18n-title="habits.dwiTitle">✨ 0% DWI</div>
+            <div class="hero-badge-chip dwi" id="heroDwiChip" title="مؤشر العافية اليومي المركب"
+              data-i18n-title="habits.dwiTitle">✨ 0% DWI</div>
           </div>
           <!-- Weekly Continuity Chain ("Don't Break The Chain") -->
           <div class="hero-week-chain" id="heroWeekChain">
@@ -298,10 +366,15 @@
       <!-- Mindset Spark Motivational Banner -->
       <div class="mindset-spark-banner" id="mindsetSparkBanner" style="display: none;">
         <div class="spark-content">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="spark-icon-svg"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" class="spark-icon-svg">
+            <polygon
+              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
           <span class="spark-text" id="sparkText">...</span>
         </div>
-        <button class="spark-cycle-btn" id="sparkCycleBtn" title="حكمة أخرى" data-i18n-title="habits.cycleSpark">↻</button>
+        <button class="spark-cycle-btn" id="sparkCycleBtn" title="حكمة أخرى"
+          data-i18n-title="habits.cycleSpark">↻</button>
       </div>
 
       <!-- Interactive 7-Day Week Strip (Inspired by Image 3 & 4) -->
@@ -312,15 +385,20 @@
       <!-- Past Day History Banner (Shown when inspecting a past date) -->
       <div class="habits-history-banner" id="habitsHistoryBanner" style="display: none;">
         <div class="history-banner-info">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
           <span id="habitsHistoryLabel" data-i18n="habits.historyLabel">عرض سجل يوم سابق</span>
         </div>
-        <button type="button" class="btn-return-today" id="btnReturnToday" data-i18n="habits.returnToday">العودة لليوم ↺</button>
+        <button type="button" class="btn-return-today" id="btnReturnToday" data-i18n="habits.returnToday">العودة لليوم
+          ↺</button>
       </div>
 
       <!-- The Living Atlas: Haven Mini Bar & Ambient Miro Companion -->
       <div class="habits-atlas-mini-bar" id="habitsAtlasMiniBar">
-        <div class="atlas-mini-avatar-wrap" id="habitsMiniMiroAvatarWrap" title="ميرو: رفيق الرحلة (انقر للتحدث أو الاستشارة)">
+        <div class="atlas-mini-avatar-wrap" id="habitsMiniMiroAvatarWrap"
+          title="ميرو: رفيق الرحلة (انقر للتحدث أو الاستشارة)">
           <div class="atlas-mini-avatar" id="habitsMiniMiroAvatar"></div>
           <span class="atlas-mini-glow-mote" id="habitsMiniGlowMote">✨</span>
         </div>
@@ -329,18 +407,24 @@
             <span class="atlas-mini-name" id="habitsMiniWayfinderName" title="اسم المستكشف">مستكشف الدرب</span>
             <span class="atlas-mini-lvl-badge" id="habitsMiniLevelBadge">المستوى 1</span>
             <span class="atlas-mini-title" id="habitsMiniTitle">سائر الدرب</span>
-            <span class="atlas-mini-gold-pill" id="habitsMiniGoldPill" title="ذهب الملاذ">🪙 <span id="habitsMiniGoldVal">0</span></span>
-            <span class="atlas-mini-shards-pill" id="habitsMiniShardsPill" title="بلورات الطاقة">💎 <span id="habitsMiniShardsVal">0</span></span>
-            <span class="atlas-mini-scraps-pill" id="habitsMiniScrapsPill" title="قصاصات المخطوطات">📜 <span id="habitsMiniScrapsVal">0</span></span>
-            <span class="atlas-mini-seeds-pill" id="habitsMiniSeedsPill" title="بذور النور">🌱 <span id="habitsMiniSeedsVal">0</span></span>
+            <span class="atlas-mini-gold-pill" id="habitsMiniGoldPill" title="ذهب الملاذ">🪙 <span
+                id="habitsMiniGoldVal">0</span></span>
+            <span class="atlas-mini-shards-pill" id="habitsMiniShardsPill" title="بلورات الطاقة">💎 <span
+                id="habitsMiniShardsVal">0</span></span>
+            <span class="atlas-mini-scraps-pill" id="habitsMiniScrapsPill" title="قصاصات المخطوطات">📜 <span
+                id="habitsMiniScrapsVal">0</span></span>
+            <span class="atlas-mini-seeds-pill" id="habitsMiniSeedsPill" title="بذور النور">🌱 <span
+                id="habitsMiniSeedsVal">0</span></span>
           </div>
           <div class="atlas-mini-xp-track" id="habitsMiniXpTrack" title="تقدم مستوى المستكشف">
             <div class="atlas-mini-xp-fill" id="habitsMiniXpFill" style="width: 0%"></div>
           </div>
         </div>
         <div class="atlas-mini-actions">
-          <button type="button" class="atlas-mini-quick-step-btn" id="habitsMiniQuickStepBtn" title="إنجاز خطوة صغرى (قاعدة الدقيقتين - لحفظ الزخم)">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="atlas-mini-quick-step-btn" id="habitsMiniQuickStepBtn"
+            title="إنجاز خطوة صغرى (قاعدة الدقيقتين - لحفظ الزخم)">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>
             <span data-i18n="habits.atlasQuickMicro">خطوة صغرى ⚡</span>
@@ -354,7 +438,8 @@
           <span class="mini-miro-name">✨ ميرو (Miro):</span>
           <button type="button" class="mini-miro-bubble-close" id="habitsMiniMiroBubbleClose">✕</button>
         </div>
-        <div class="mini-miro-bubble-body" id="habitsMiniMiroSpeech">"إذا كان اليوم ثقيلاً، فخطوة الدقيقتين تكفي لمواصلة المسير."</div>
+        <div class="mini-miro-bubble-body" id="habitsMiniMiroSpeech">"إذا كان اليوم ثقيلاً، فخطوة الدقيقتين تكفي لمواصلة
+          المسير."</div>
         <div class="mini-miro-bubble-actions">
           <button type="button" class="mini-miro-act-btn" id="habitsMiniOpenAtlasBtn">🗺️ فتح الأطلس</button>
           <button type="button" class="mini-miro-act-btn secondary" id="habitsMiniMiroCheerBtn">💡 استشر ميرو</button>
@@ -388,23 +473,57 @@
         <div class="quick-checkin-row">
           <div class="qc-mood-group" id="qcMoodGroup">
             <button class="mood-face-btn" data-mood="5" title="رائع ومبتهج" data-i18n-title="habits.moodGreat">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5"/><line x1="9" y1="9.5" x2="9.01" y2="9.5" stroke-width="2.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5" stroke-width="2.5"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5" />
+                <line x1="9" y1="9.5" x2="9.01" y2="9.5" stroke-width="2.5" />
+                <line x1="15" y1="9.5" x2="15.01" y2="9.5" stroke-width="2.5" />
+              </svg>
             </button>
             <button class="mood-face-btn" data-mood="4" title="جيد ومستقر" data-i18n-title="habits.moodGood">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 1.5 4 1.5 4-1.5 4-1.5"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8 14.5s1.5 1.5 4 1.5 4-1.5 4-1.5" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg>
             </button>
             <button class="mood-face-btn" data-mood="3" title="متوسط / عادي" data-i18n-title="habits.moodMeh">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="8.5" y1="15" x2="15.5" y2="15"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <line x1="8.5" y1="15" x2="15.5" y2="15" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg>
             </button>
             <button class="mood-face-btn" data-mood="2" title="متوتر / مجهد" data-i18n-title="habits.moodTense">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 15.5c1-.8 2 .8 3.5 0s2.5 .8 3.5 0"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8.5 15.5c1-.8 2 .8 3.5 0s2.5 .8 3.5 0" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg>
             </button>
             <button class="mood-face-btn" data-mood="1" title="سيئ / متعب" data-i18n-title="habits.moodDown">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 16s1.5-2 4-2 4 2 4 2"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8 16s1.5-2 4-2 4 2 4 2" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg>
             </button>
           </div>
-          <div class="qc-sleep-pill" id="qcSleepPill" title="ساعات نوم الليلة السابقة" data-i18n-title="habits.sleepPillTitle">
-            <svg class="sleep-icon-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <div class="qc-sleep-pill" id="qcSleepPill" title="ساعات نوم الليلة السابقة"
+            data-i18n-title="habits.sleepPillTitle">
+            <svg class="sleep-icon-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
             <span class="sleep-val" id="qcSleepVal" data-i18n="habits.logSleep">تسجيل النوم</span>
           </div>
         </div>
@@ -417,8 +536,10 @@
         <!-- Hero Streak Challenge & Milestones Card -->
         <div class="bujo-streak-hero" id="bujoStreakHero">
           <div class="bujo-flame-circle">
-            <svg class="bujo-flame-svg" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"/>
+            <svg class="bujo-flame-svg" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z" />
             </svg>
           </div>
           <div class="bujo-streak-info">
@@ -494,7 +615,10 @@
         <!-- Big Sleep Duration Stepper -->
         <div class="mini-sleep-card bento-sleep-card">
           <div class="mini-card-head">
-            <span class="mini-card-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+            <span class="mini-card-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg></span>
             <span class="mini-card-label" data-i18n="habits.sleepDurationLabel">ساعات النوم والراحة</span>
           </div>
           <div class="mini-sleep-counter">
@@ -524,24 +648,60 @@
         <!-- Mood Logging -->
         <div class="mini-sleep-card bento-mood-card">
           <div class="mini-card-head">
-            <span class="mini-card-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 1.5 4 1.5 4-1.5 4-1.5"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg></span>
+            <span class="mini-card-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8 14.5s1.5 1.5 4 1.5 4-1.5 4-1.5" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg></span>
             <span class="mini-card-label" data-i18n="habits.moodTitle">الحالة المزاجية ومستوى الطاقة</span>
           </div>
           <div class="mini-mood-row" id="miniMoodRow">
             <button class="mini-mood-btn" data-rating="5" title="رائع ومبتهج">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5"/><line x1="9" y1="9.5" x2="9.01" y2="9.5" stroke-width="2.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5" stroke-width="2.5"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5" />
+                <line x1="9" y1="9.5" x2="9.01" y2="9.5" stroke-width="2.5" />
+                <line x1="15" y1="9.5" x2="15.01" y2="9.5" stroke-width="2.5" />
+              </svg>
             </button>
             <button class="mini-mood-btn active" data-rating="4" title="جيد ومستقر">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 1.5 4 1.5 4-1.5 4-1.5"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8 14.5s1.5 1.5 4 1.5 4-1.5 4-1.5" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg>
             </button>
             <button class="mini-mood-btn" data-rating="3" title="متوسط عادي">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="8.5" y1="15" x2="15.5" y2="15"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <line x1="8.5" y1="15" x2="15.5" y2="15" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg>
             </button>
             <button class="mini-mood-btn" data-rating="2" title="متوتر مجهد">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 15.5c1-.8 2 .8 3.5 0s2.5 .8 3.5 0"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8.5 15.5c1-.8 2 .8 3.5 0s2.5 .8 3.5 0" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg>
             </button>
             <button class="mini-mood-btn" data-rating="1" title="سيئ متعب">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 16s1.5-2 4-2 4 2 4 2"/><circle cx="9" cy="9.5" r="1" fill="currentColor"/><circle cx="15" cy="9.5" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="M8 16s1.5-2 4-2 4 2 4 2" />
+                <circle cx="9" cy="9.5" r="1" fill="currentColor" />
+                <circle cx="15" cy="9.5" r="1" fill="currentColor" />
+              </svg>
             </button>
           </div>
         </div>
@@ -549,8 +709,12 @@
         <!-- 7-Day Sleep Sparkline Trend -->
         <div class="mini-sleep-card bento-trend-card">
           <div class="mini-card-head">
-            <span class="mini-card-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-            <span class="mini-card-label" data-i18n="habits.sleepTrendLabel">استقرار النوم آخر 7 أيام (الهدف: 8 ساعات)</span>
+            <span class="mini-card-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg></span>
+            <span class="mini-card-label" data-i18n="habits.sleepTrendLabel">استقرار النوم آخر 7 أيام (الهدف: 8
+              ساعات)</span>
           </div>
           <div class="mini-sleep-sparkline" id="miniSleepSparkline">
             <!-- Rendered dynamically -->
@@ -567,8 +731,10 @@
         <div class="qa-head-nav">
           <span class="modal-title" data-i18n="habits.addHabitTitle">✨ إضافة عادة جديدة</span>
           <div class="qa-tab-toggle">
-            <button type="button" class="qa-tab-btn active" id="qaTabPresetsBtn" data-i18n="habits.tabPresets">⚡ قوالب سريعة</button>
-            <button type="button" class="qa-tab-btn" id="qaTabCustomBtn" data-i18n="habits.tabCustom">✏️ عادة مخصصة</button>
+            <button type="button" class="qa-tab-btn active" id="qaTabPresetsBtn" data-i18n="habits.tabPresets">⚡ قوالب
+              سريعة</button>
+            <button type="button" class="qa-tab-btn" id="qaTabCustomBtn" data-i18n="habits.tabCustom">✏️ عادة
+              مخصصة</button>
           </div>
         </div>
         <button class="icon-btn" id="qaCloseBtn">✕</button>
@@ -577,7 +743,8 @@
       <div class="modal-body scroll">
         <!-- 1. Presets Library Tab -->
         <div class="qa-pane active" id="qaPanePresets">
-          <div class="qa-presets-intro" data-i18n="habits.presetsIntro">اختر قالباً جاهزاً ومعداً مسبقاً بأهدافه وأيقونته وترتيبه لإضافته فوراً بضغطة واحدة:</div>
+          <div class="qa-presets-intro" data-i18n="habits.presetsIntro">اختر قالباً جاهزاً ومعداً مسبقاً بأهدافه
+            وأيقونته وترتيبه لإضافته فوراً بضغطة واحدة:</div>
           <div class="qa-presets-grid" id="qaPresetsGrid">
             <!-- Rendered dynamically -->
           </div>
@@ -587,7 +754,8 @@
         <div class="qa-pane" id="qaPaneCustom" style="display: none;">
           <div class="form-group">
             <label class="f-label" data-i18n="habits.habitName">اسم العادة</label>
-            <input type="text" class="f-input" id="qaTitleInput" placeholder="مثال: شرب الماء، صلاة الفجر، قراءة..." data-i18n-ph="habits.habitNamePh">
+            <input type="text" class="f-input" id="qaTitleInput" placeholder="مثال: شرب الماء، صلاة الفجر، قراءة..."
+              data-i18n-ph="habits.habitNamePh">
           </div>
 
           <div class="form-row-2">
@@ -612,11 +780,16 @@
           <div class="form-group">
             <label class="f-label" data-i18n="habits.trackingType">طريقة التتبع والمدخلات</label>
             <div class="qa-type-chips" id="qaTypeChips">
-              <button type="button" class="qa-type-btn active" data-type="boolean" data-i18n="habits.typeBoolean">✓ صح/خطأ</button>
-              <button type="button" class="qa-type-btn" data-type="number" data-i18n="habits.typeNumber">🔢 عددي بهدف</button>
-              <button type="button" class="qa-type-btn" data-type="percentage" data-i18n="habits.typePercentage">% نسبة مئوية</button>
-              <button type="button" class="qa-type-btn" data-type="duration" data-i18n="habits.typeDuration">⏱️ مدة زمنية</button>
-              <button type="button" class="qa-type-btn" data-type="rating" data-i18n="habits.typeRating">⭐ تقييم 1-5</button>
+              <button type="button" class="qa-type-btn active" data-type="boolean" data-i18n="habits.typeBoolean">✓
+                صح/خطأ</button>
+              <button type="button" class="qa-type-btn" data-type="number" data-i18n="habits.typeNumber">🔢 عددي
+                بهدف</button>
+              <button type="button" class="qa-type-btn" data-type="percentage" data-i18n="habits.typePercentage">% نسبة
+                مئوية</button>
+              <button type="button" class="qa-type-btn" data-type="duration" data-i18n="habits.typeDuration">⏱️ مدة
+                زمنية</button>
+              <button type="button" class="qa-type-btn" data-type="rating" data-i18n="habits.typeRating">⭐ تقييم
+                1-5</button>
             </div>
           </div>
 
@@ -628,7 +801,8 @@
             </div>
             <div class="form-group">
               <label class="f-label" id="qaUnitLabel" data-i18n="habits.unitLabel">الوحدة</label>
-              <input type="text" class="f-input" id="qaUnitInput" placeholder="كوب، صفحة، دقيقة..." data-i18n-ph="habits.unitPh" value="كوب">
+              <input type="text" class="f-input" id="qaUnitInput" placeholder="كوب، صفحة، دقيقة..."
+                data-i18n-ph="habits.unitPh" value="كوب">
               <div class="qa-quick-units" id="qaQuickUnits">
                 <span class="unit-badge" data-unit="صفحة" data-val="20">صفحة</span>
                 <span class="unit-badge" data-unit="كوب" data-val="8">كوب</span>
@@ -641,8 +815,10 @@
           </div>
 
           <!-- Percentage Step & Distribution Row for Quick Add -->
-          <div id="qaPercentageStepGroup" style="display: none; background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.18); border-radius: 10px; padding: 10px; margin-bottom: 12px;">
-            <label class="f-label" style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 11.5px; margin-bottom: 6px;">
+          <div id="qaPercentageStepGroup"
+            style="display: none; background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.18); border-radius: 10px; padding: 10px; margin-bottom: 12px;">
+            <label class="f-label"
+              style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 11.5px; margin-bottom: 6px;">
               <span>🎯 خطوات الإكمال ونسبة النقرة الواحدة</span>
               <span style="font-size: 10px; opacity: 0.8; font-weight: normal;">(توزيع تلقائي)</span>
             </label>
@@ -658,11 +834,16 @@
             </div>
             <!-- Quick Presets -->
             <div style="display: flex; gap: 4px; margin-bottom: 6px; flex-wrap: wrap;">
-              <span class="unit-badge qa-pct-badge" data-parts="5" data-step="20" style="cursor: pointer;">🕌 5 أجزاء (20%)</span>
-              <span class="unit-badge qa-pct-badge" data-parts="4" data-step="25" style="cursor: pointer;">⏱️ 4 أرباع (25%)</span>
-              <span class="unit-badge qa-pct-badge" data-parts="10" data-step="10" style="cursor: pointer;">🔟 10 خطوات (10%)</span>
-              <span class="unit-badge qa-pct-badge" data-parts="2" data-step="50" style="cursor: pointer;">🌓 خطوتان (50%)</span>
-              <span class="unit-badge qa-pct-badge" data-parts="1" data-step="100" style="cursor: pointer;">🎯 100%</span>
+              <span class="unit-badge qa-pct-badge" data-parts="5" data-step="20" style="cursor: pointer;">🕌 5 أجزاء
+                (20%)</span>
+              <span class="unit-badge qa-pct-badge" data-parts="4" data-step="25" style="cursor: pointer;">⏱️ 4 أرباع
+                (25%)</span>
+              <span class="unit-badge qa-pct-badge" data-parts="10" data-step="10" style="cursor: pointer;">🔟 10 خطوات
+                (10%)</span>
+              <span class="unit-badge qa-pct-badge" data-parts="2" data-step="50" style="cursor: pointer;">🌓 خطوتان
+                (50%)</span>
+              <span class="unit-badge qa-pct-badge" data-parts="1" data-step="100" style="cursor: pointer;">🎯
+                100%</span>
             </div>
             <div id="qaPercentageExplanation" style="font-size: 11px; color: var(--accent, #3b82f6); font-weight: 600;">
               💡 كل نقرة ستضيف 20% (1 من 5) حتى الإكمال عند 100%
@@ -670,19 +851,23 @@
           </div>
 
           <!-- Duration Step & Progression Row for Quick Add -->
-          <div id="qaDurationStepGroup" style="display: none; background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.22); border-radius: 10px; padding: 10px; margin-bottom: 12px;">
-            <label class="f-label" style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 11.5px; margin-bottom: 6px;">
+          <div id="qaDurationStepGroup"
+            style="display: none; background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.22); border-radius: 10px; padding: 10px; margin-bottom: 12px;">
+            <label class="f-label"
+              style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 11.5px; margin-bottom: 6px;">
               <span>⏱️ مقدار الوقت لكل نقرة (دقائق)</span>
               <span style="font-size: 10px; opacity: 0.8; font-weight: normal;">(زيادة بالدقائق مع كل ضغطة)</span>
             </label>
             <div class="form-row-2" style="margin-bottom: 6px;">
               <div class="form-group">
                 <label class="f-label" style="font-size: 11px;">الدقائق المضافة لكل نقرة:</label>
-                <input type="number" min="1" max="720" class="f-input" id="qaDurationStepInput" value="10" placeholder="10">
+                <input type="number" min="1" max="720" class="f-input" id="qaDurationStepInput" value="10"
+                  placeholder="10">
               </div>
               <div class="form-group">
                 <label class="f-label" style="font-size: 11px;">المدة المستهدفة الإجمالية:</label>
-                <input type="number" min="1" max="1440" class="f-input" id="qaDurationTargetSync" value="30" placeholder="30">
+                <input type="number" min="1" max="1440" class="f-input" id="qaDurationTargetSync" value="30"
+                  placeholder="30">
               </div>
             </div>
             <!-- Quick Presets -->
@@ -753,7 +938,8 @@
           <div class="form-row-2">
             <div class="form-group">
               <label class="f-label" data-i18n="habits.triggerCueLabel">المحفز السلوكي (Trigger / Cue)</label>
-              <input type="text" class="f-input" id="qaTriggerCue" placeholder="مثال: بعد صلاة الفجر، بعد فنجان القهوة..." data-i18n-ph="habits.triggerCuePh">
+              <input type="text" class="f-input" id="qaTriggerCue"
+                placeholder="مثال: بعد صلاة الفجر، بعد فنجان القهوة..." data-i18n-ph="habits.triggerCuePh">
             </div>
             <div class="form-group">
               <label class="f-label" data-i18n="habits.reminderTimeLabel">وقت التذكير والموعد</label>
@@ -762,17 +948,22 @@
           </div>
 
           <div class="form-group">
-            <label class="f-label" data-i18n="habits.notesLabel">الدافع الشخصي والغاية (لماذا أريد بناء هذه العادة؟)</label>
-            <input type="text" class="f-input" id="qaMotivationNotes" placeholder="أثر هذه العادة على صحتي، تركيزي، وإنجازي..." data-i18n-ph="habits.notesPh">
+            <label class="f-label" data-i18n="habits.notesLabel">الدافع الشخصي والغاية (لماذا أريد بناء هذه
+              العادة؟)</label>
+            <input type="text" class="f-input" id="qaMotivationNotes"
+              placeholder="أثر هذه العادة على صحتي، تركيزي، وإنجازي..." data-i18n-ph="habits.notesPh">
           </div>
 
           <!-- Frequency / Flexible Schedule -->
           <div class="form-group">
             <label class="f-label" data-i18n="habits.freqScheduleLabel">الجدول والتكرار الأسبوعي</label>
             <div class="segmented-control" id="qaFreqSegment">
-              <button type="button" class="seg-btn active" data-freq="daily" data-i18n="habits.freqDaily">يومياً (7 أيام)</button>
-              <button type="button" class="seg-btn" data-freq="specific_days" data-i18n="habits.freqSpecific">أيام محددة</button>
-              <button type="button" class="seg-btn" data-freq="weekly_target" data-i18n="habits.freqWeekly">هدف أسبوعي</button>
+              <button type="button" class="seg-btn active" data-freq="daily" data-i18n="habits.freqDaily">يومياً (7
+                أيام)</button>
+              <button type="button" class="seg-btn" data-freq="specific_days" data-i18n="habits.freqSpecific">أيام
+                محددة</button>
+              <button type="button" class="seg-btn" data-freq="weekly_target" data-i18n="habits.freqWeekly">هدف
+                أسبوعي</button>
             </div>
             <div class="qa-specific-days-row" id="qaSpecificDaysRow" style="display: none; margin-top: 6px;">
               <span class="day-chip-chk active" data-d="6">السبت</span>
@@ -843,7 +1034,8 @@
                 <span class="prio-label" data-i18n="habits.todoPriorityLabel">أولوية المهمة في To-Do:</span>
                 <div class="segmented-prio" id="qaTodoPriority">
                   <button type="button" class="prio-btn" data-p="0" data-i18n="habits.prioNormal">عادية 🟢</button>
-                  <button type="button" class="prio-btn active" data-p="1" data-i18n="habits.prioImportant">مهمة ⚡ 🟠</button>
+                  <button type="button" class="prio-btn active" data-p="1" data-i18n="habits.prioImportant">مهمة ⚡
+                    🟠</button>
                   <button type="button" class="prio-btn" data-p="2" data-i18n="habits.prioUrgent">عاجلة 🚨 🔴</button>
                 </div>
               </div>
@@ -872,23 +1064,35 @@
       </div>
       <div class="modal-body" style="padding: 10px 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <span class="qj-date-badge" id="qjDateBadge" style="font-size: 11px; font-weight: 700; color: var(--accent); background: rgba(59, 130, 246, 0.12); padding: 2px 8px; border-radius: 6px;"></span>
-          <button type="button" class="btn-link" id="qjOpenFullDashBtn" style="font-size: 11px; background: none; border: none; color: var(--muted); cursor: pointer; text-decoration: underline;" title="فتح لوحة التحكم الكاملة" data-i18n="habits.openInDash">عرض باللوحة ↗</button>
+          <span class="qj-date-badge" id="qjDateBadge"
+            style="font-size: 11px; font-weight: 700; color: var(--accent); background: rgba(59, 130, 246, 0.12); padding: 2px 8px; border-radius: 6px;"></span>
+          <button type="button" class="btn-link" id="qjOpenFullDashBtn"
+            style="font-size: 11px; background: none; border: none; color: var(--muted); cursor: pointer; text-decoration: underline;"
+            title="فتح لوحة التحكم الكاملة" data-i18n="habits.openInDash">عرض باللوحة ↗</button>
         </div>
         <!-- Quick Prompts Inspiration Chips (Micro-Prompts) -->
-        <div class="qj-prompts-row" id="qjPromptsRow" style="display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px;">
-          <button type="button" class="qj-prompt-chip" data-prompt="🎯 أهم إنجاز اليوم: " data-i18n="habits.quickJournalPrompt1">🎯 أهم إنجاز</button>
-          <button type="button" class="qj-prompt-chip" data-prompt="💡 درس تعلمته: " data-i18n="habits.quickJournalPrompt2">💡 درس اليوم</button>
-          <button type="button" class="qj-prompt-chip" data-prompt="🙏 ممتن لـ: " data-i18n="habits.quickJournalPrompt3">🙏 امتنان</button>
-          <button type="button" class="qj-prompt-chip" data-prompt="⚡ عقبة تجاوزتها: " data-i18n="habits.quickJournalPrompt4">⚡ عقبة</button>
+        <div class="qj-prompts-row" id="qjPromptsRow"
+          style="display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px;">
+          <button type="button" class="qj-prompt-chip" data-prompt="🎯 أهم إنجاز اليوم: "
+            data-i18n="habits.quickJournalPrompt1">🎯 أهم إنجاز</button>
+          <button type="button" class="qj-prompt-chip" data-prompt="💡 درس تعلمته: "
+            data-i18n="habits.quickJournalPrompt2">💡 درس اليوم</button>
+          <button type="button" class="qj-prompt-chip" data-prompt="🙏 ممتن لـ: "
+            data-i18n="habits.quickJournalPrompt3">🙏 امتنان</button>
+          <button type="button" class="qj-prompt-chip" data-prompt="⚡ عقبة تجاوزتها: "
+            data-i18n="habits.quickJournalPrompt4">⚡ عقبة</button>
         </div>
-        <textarea class="field wide" id="qjTextarea" rows="3" style="width: 100%; border-radius: 8px; font-family: inherit; font-size: 12px; line-height: 1.5; padding: 8px; resize: vertical;" placeholder="اكتب فكرة سريعة أو تأمل عن إنجازك اليوم... (Ctrl+Enter للحفظ السريع)" dir="auto"></textarea>
+        <textarea class="field wide" id="qjTextarea" rows="3"
+          style="width: 100%; border-radius: 8px; font-family: inherit; font-size: 12px; line-height: 1.5; padding: 8px; resize: vertical;"
+          placeholder="اكتب فكرة سريعة أو تأمل عن إنجازك اليوم... (Ctrl+Enter للحفظ السريع)" dir="auto"></textarea>
       </div>
-      <div class="modal-foot" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;">
+      <div class="modal-foot"
+        style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;">
         <span id="qjStatus" style="font-size: 11px; color: var(--success, #10b981);"></span>
         <div style="display: flex; gap: 6px;">
           <button type="button" class="btn btn-subtle small" id="qjCancelBtn" data-i18n="habits.cancel">إلغاء</button>
-          <button type="button" class="btn btn-primary small" id="qjSaveBtn" data-i18n="habits.saveRecord">حفظ الخاطرة ✨</button>
+          <button type="button" class="btn btn-primary small" id="qjSaveBtn" data-i18n="habits.saveRecord">حفظ الخاطرة
+            ✨</button>
         </div>
       </div>
     </div>
@@ -926,18 +1130,25 @@
 
   <!-- Context Menu for Skip/Exemption, Reset, Edit, Delete -->
   <div class="habit-menu" id="habitContextMenu" hidden>
-    <button class="h-menu-item" id="menuDone"><span class="h-m-ico">✓</span> <span data-i18n="habits.markDone">اكتملت العادة اليوم</span></button>
-    <button class="h-menu-item" id="menuSkip"><span class="h-m-ico">⏸️</span> <span data-i18n="habits.markSkip">تخطي اليوم (إجازة/عذر لا يكسر السلسلة)</span></button>
-    <button class="h-menu-item" id="menuReset"><span class="h-m-ico">↺</span> <span data-i18n="habits.markReset">إعادة تعيين اليوم</span></button>
+    <button class="h-menu-item" id="menuDone"><span class="h-m-ico">✓</span> <span data-i18n="habits.markDone">اكتملت
+        العادة اليوم</span></button>
+    <button class="h-menu-item" id="menuSkip"><span class="h-m-ico">⏸️</span> <span data-i18n="habits.markSkip">تخطي
+        اليوم (إجازة/عذر لا يكسر السلسلة)</span></button>
+    <button class="h-menu-item" id="menuReset"><span class="h-m-ico">↺</span> <span data-i18n="habits.markReset">إعادة
+        تعيين اليوم</span></button>
     <div class="h-menu-sep"></div>
-    <button class="h-menu-item" id="menuEdit"><span class="h-m-ico">✏️</span> <span data-i18n="habits.editHabit">تعديل العادة</span></button>
-    <button class="h-menu-item" id="menuDelete"><span class="h-m-ico danger-ico">🗑️</span> <span data-i18n="habits.deleteHabit">حذف العادة</span></button>
+    <button class="h-menu-item" id="menuEdit"><span class="h-m-ico">✏️</span> <span data-i18n="habits.editHabit">تعديل
+        العادة</span></button>
+    <button class="h-menu-item" id="menuDelete"><span class="h-m-ico danger-ico">🗑️</span> <span
+        data-i18n="habits.deleteHabit">حذف العادة</span></button>
     <div class="h-menu-sep"></div>
-    <button class="h-menu-item" id="menuDashboard"><span class="h-m-ico">📊</span> <span data-i18n="habits.viewInDashboard">عرض في لوحة التحليلات</span></button>
+    <button class="h-menu-item" id="menuDashboard"><span class="h-m-ico">📊</span> <span
+        data-i18n="habits.viewInDashboard">عرض في لوحة التحليلات</span></button>
   </div>
 
   <script src="js/shared-icon-art.js"></script>
   <script src="js/shell.js"></script>
   <script src="js/habits.js"></script>
 </body>
+
 </html>
