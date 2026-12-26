@@ -2466,50 +2466,73 @@ function getOrCreateDragGhostWindow() {
   return dragGhostWin;
 }
 
-function updateGroupToolbarPosition() {
+const { createFrameCoalescer, computeGroupToolbarBounds } = require('./src/core/group-drag');
+let _lastGroupToolbarStateKey = '';
+let _marqueePreviewState = new Map();
+let _marqueeBoundsCache = null;
+
+function updateGroupToolbarPosition(overrideRects = null) {
   if (selectedWidgets.size < 2) {
+    _lastGroupToolbarStateKey = '';
     if (groupToolbarWin && !groupToolbarWin.isDestroyed()) {
       groupToolbarWin.hide();
     }
     return;
   }
 
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const id of selectedWidgets) {
-    const w = windows.get(id);
-    if (w && !w.isDestroyed()) {
-      const b = w.getBounds();
-      minX = Math.min(minX, b.x);
-      minY = Math.min(minY, b.y);
-      maxX = Math.max(maxX, b.x + b.width);
-      maxY = Math.max(maxY, b.y + b.height);
+  let rects = overrideRects;
+  if (!rects) {
+    rects = [];
+    for (const id of selectedWidgets) {
+      const w = windows.get(id);
+      if (w && !w.isDestroyed()) rects.push(w.getBounds());
     }
   }
+  if (!rects.length) return;
 
-  if (minX === Infinity) return;
-  const tbW = 240;
-  const tbH = 48;
-  const groupCenterX = (minX + maxX) / 2;
-  let tbX = Math.round(groupCenterX - tbW / 2);
-  let tbY = Math.round(minY - tbH - 10);
-
-  const disp = screen.getDisplayMatching({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }) || screen.getPrimaryDisplay();
-  const area = disp.workArea;
-
-  if (tbY < area.y + 8) {
-    tbY = Math.round(maxY + 10);
-  }
-  tbX = Math.max(area.x + 8, Math.min(area.x + area.width - tbW - 8, tbX));
+  const initial = computeGroupToolbarBounds(rects, null, 240, 48);
+  if (!initial) return;
+  const disp = screen.getDisplayMatching(initial.union) || screen.getPrimaryDisplay();
+  const tbBounds = computeGroupToolbarBounds(rects, disp.workArea, 240, 48);
+  if (!tbBounds) return;
 
   const tb = getOrCreateGroupToolbarWindow();
-  tb.setBounds({ x: tbX, y: tbY, width: tbW, height: tbH });
-  tb.webContents.send('group:update', {
-    count: selectedWidgets.size,
-    theme: settings.get('theme') || 'glass',
-    accent: settings.get('accent') || '#0099ff',
-  });
-  tb.showInactive();
+  tb.setBounds({ x: tbBounds.x, y: tbBounds.y, width: tbBounds.width, height: tbBounds.height }, false);
+  const count = selectedWidgets.size;
+  const theme = settings.get('theme') || 'glass';
+  const accent = settings.get('accent') || '#0099ff';
+  const stateKey = `${count}|${theme}|${accent}`;
+  if (stateKey !== _lastGroupToolbarStateKey && !tb.webContents.isDestroyed()) {
+    _lastGroupToolbarStateKey = stateKey;
+    tb.webContents.send('group:update', { count, theme, accent });
+  }
+  if (!tb.isVisible()) tb.showInactive();
 }
+
+const _groupToolbarCoalescer = createFrameCoalescer((rects) => {
+  updateGroupToolbarPosition(rects);
+}, 16);
+
+const _marqueeUpdateCoalescer = createFrameCoalescer((box) => {
+  const targets = _marqueeBoundsCache || (() => {
+    const arr = [];
+    for (const [id, w] of windows) {
+      if (!w || w.isDestroyed() || !w.isVisible()) continue;
+      const b = w.getBounds();
+      const isIcon = (b.width <= 90 && b.height <= 90) || widgetSetting(id)?.isMini;
+      if (isIcon) arr.push({ id, win: w, bounds: b });
+    }
+    return arr;
+  })();
+  for (const t of targets) {
+    if (!t.win || t.win.isDestroyed() || t.win.webContents.isDestroyed()) continue;
+    const overlaps = geo.intersects(t.bounds, box);
+    if (_marqueePreviewState.get(t.id) !== overlaps) {
+      _marqueePreviewState.set(t.id, overlaps);
+      t.win.webContents.send('selection:preview', { id: t.id, active: overlaps });
+    }
+  }
+}, 16);
 
 function arrangeSelectedGrid() {
   if (selectedWidgets.size < 2) return;
@@ -3298,18 +3321,24 @@ function registerGestures() {
     if (g.kind === 'groupDrag') {
       const dx = Math.round(sx - g.startX);
       const dy = Math.round(sy - g.startY);
+      if (g.lastDx === dx && g.lastDy === dy) return;
+      g.lastDx = dx;
+      g.lastDy = dy;
+      const movedRects = [];
       for (const [sId, b0] of Object.entries(g.groupStarts)) {
         const sWin = windows.get(sId);
         if (sWin && !sWin.isDestroyed()) {
-          sWin.setBounds({
+          const next = {
             x: Math.round(b0.x + dx),
             y: Math.round(b0.y + dy),
             width: b0.width,
             height: b0.height,
-          });
+          };
+          sWin.setBounds(next, false);
+          movedRects.push(next);
         }
       }
-      updateGroupToolbarPosition();
+      _groupToolbarCoalescer.schedule(movedRects);
       return;
     }
 
@@ -3464,6 +3493,7 @@ function registerGestures() {
     }
 
     if (g.kind === 'groupDrag') {
+      _groupToolbarCoalescer.cancel();
       for (const sId of Object.keys(g.groupStarts)) {
         const sWin = windows.get(sId);
         if (sWin && !sWin.isDestroyed()) {
@@ -4448,22 +4478,26 @@ function registerIpc() {
   });
 
   ipcMain.handle('marquee:start', (_e, startPt) => {
+    _marqueePreviewState.clear();
+    _marqueeBoundsCache = [];
+    for (const [id, w] of windows) {
+      if (!w || w.isDestroyed() || !w.isVisible()) continue;
+      const b = w.getBounds();
+      const isIcon = (b.width <= 90 && b.height <= 90) || widgetSetting(id)?.isMini;
+      if (isIcon) _marqueeBoundsCache.push({ id, win: w, bounds: b });
+    }
     startMarqueeMode(startPt);
     return true;
   });
 
   ipcMain.on('marquee:update', (_e, box) => {
-    for (const [id, w] of windows) {
-      if (!w || w.isDestroyed() || !w.isVisible()) continue;
-      const b = w.getBounds();
-      const isIcon = (b.width <= 90 && b.height <= 90) || widgetSetting(id)?.isMini;
-      if (!isIcon) continue;
-      const overlaps = geo.intersects(b, box);
-      w.webContents.send('selection:preview', { id, active: overlaps });
-    }
+    _marqueeUpdateCoalescer.schedule(box);
   });
 
   ipcMain.on('marquee:end', (_e, box) => {
+    _marqueeUpdateCoalescer.cancel();
+    _marqueePreviewState.clear();
+    _marqueeBoundsCache = null;
     if (marqueeWin && !marqueeWin.isDestroyed()) {
       marqueeWin.hide();
     }
@@ -4486,6 +4520,9 @@ function registerIpc() {
   });
 
   ipcMain.on('marquee:cancel', () => {
+    _marqueeUpdateCoalescer.cancel();
+    _marqueePreviewState.clear();
+    _marqueeBoundsCache = null;
     if (marqueeWin && !marqueeWin.isDestroyed()) {
       marqueeWin.hide();
     }
