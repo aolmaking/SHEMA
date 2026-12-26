@@ -1,7 +1,8 @@
 <!doctype html>
-<html>
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; img-src 'self' data:;">
   <title>تحديد مستطيلي</title>
   <style>
     * {
@@ -56,96 +57,6 @@
   <div class="marquee-box" id="marqueeBox"></div>
   <div class="marquee-hint" id="marqueeHint">اسحب بالماوس لتحديد مجموعة الودجات ككتلة واحدة • Esc للإلغاء</div>
 
-  <script>
-    let isDrawing = false;
-    let startX = 0;
-    let startY = 0;
-    const box = document.getElementById('marqueeBox');
-    const hintEl = document.getElementById('marqueeHint');
-
-    function applyMarqueeLang() {
-      const isEn = (window.widgets?.settings?.get()?.language === 'en');
-      if (isEn) {
-        document.title = 'Marquee Selection';
-        document.documentElement.dir = 'ltr';
-        document.documentElement.lang = 'en';
-        if (hintEl) hintEl.textContent = 'Drag with mouse to select widgets as a block • Esc to cancel';
-      } else {
-        document.title = 'تحديد مستطيلي';
-        document.documentElement.dir = 'rtl';
-        document.documentElement.lang = 'ar';
-        if (hintEl) hintEl.textContent = 'اسحب بالماوس لتحديد مجموعة الودجات ككتلة واحدة • Esc للإلغاء';
-      }
-    }
-    applyMarqueeLang();
-
-    if (window.widgets?.win?.onMarqueeInit) {
-      window.widgets.win.onMarqueeInit((pt) => {
-        if (pt && typeof pt.sx === 'number') {
-          isDrawing = true;
-          startX = pt.sx;
-          startY = pt.sy;
-          box.style.display = 'block';
-          updateBox(pt.sx, pt.sy);
-        }
-      });
-    }
-
-    document.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
-      isDrawing = true;
-      startX = e.screenX;
-      startY = e.screenY;
-      box.style.display = 'block';
-      updateBox(e.screenX, e.screenY);
-    });
-
-    document.addEventListener('pointermove', (e) => {
-      if (!isDrawing) return;
-      updateBox(e.screenX, e.screenY);
-    });
-
-    function updateBox(curX, curY) {
-      const left = Math.min(startX, curX);
-      const top = Math.min(startY, curY);
-      const width = Math.abs(curX - startX);
-      const height = Math.abs(curY - startY);
-
-      box.style.left = left + 'px';
-      box.style.top = top + 'px';
-      box.style.width = width + 'px';
-      box.style.height = height + 'px';
-
-      if (window.widgets?.marquee?.update) {
-        window.widgets.marquee.update({ x: left, y: top, width, height });
-      }
-    }
-
-    function finish() {
-      if (!isDrawing) return;
-      isDrawing = false;
-      const left = parseInt(box.style.left || '0', 10);
-      const top = parseInt(box.style.top || '0', 10);
-      const width = parseInt(box.style.width || '0', 10);
-      const height = parseInt(box.style.height || '0', 10);
-      box.style.display = 'none';
-
-      if (window.widgets?.marquee?.end) {
-        window.widgets.marquee.end({ x: left, y: top, width, height });
-      }
-    }
-
-    document.addEventListener('pointerup', finish);
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        isDrawing = false;
-        box.style.display = 'none';
-        if (window.widgets?.marquee?.cancel) {
-          window.widgets.marquee.cancel();
-        }
-      }
-    });
-  </script>
+  <script src="js/marquee.js"></script>
 </body>
 </html>

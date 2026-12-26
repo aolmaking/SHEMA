@@ -49,17 +49,6 @@
   <div class="desktop-drag-ghost" id="ghostWrap"></div>
   <script src="js/shared-icon-art.js"></script>
   <script src="js/folder-art.js"></script>
-  <script>
-    if (window.widgets && window.widgets.folder && window.widgets.folder.onDragGhostSet) {
-      window.widgets.folder.onDragGhostSet((data) => {
-        const wrap = document.getElementById('ghostWrap');
-        if (!wrap) return;
-        wrap.innerHTML = '';
-        if (data && data.wid && window.createFolderIconArt) {
-          wrap.appendChild(window.createFolderIconArt(data.wid));
-        }
-      });
-    }
-  </script>
+  <script src="js/drag-ghost.js"></script>
 </body>
 </html>

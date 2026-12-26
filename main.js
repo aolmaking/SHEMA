@@ -1474,7 +1474,7 @@ function createWidget(id, opts = {}) {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: false,
       backgroundThrottling: true,
     },
@@ -1489,7 +1489,7 @@ function createWidget(id, opts = {}) {
   });
   win.webContents.on('will-navigate', (event, url) => {
     if (typeof url === 'string') {
-      if (url.startsWith('file://')) return;
+      if (isAllowedInternalUrl(url)) return;
       event.preventDefault();
       if (/^https?:\/\//i.test(url) || /^mailto:/i.test(url)) {
         openExternalUrl(url);
@@ -2055,7 +2055,7 @@ function createFolderWidget(fid, bounds) {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       backgroundThrottling: true,
     },
   });
@@ -2381,7 +2381,7 @@ function getOrCreatePeekWindow() {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: false,
       backgroundThrottling: true,
     },
@@ -2461,7 +2461,7 @@ function getOrCreateMarqueeWindow() {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: false,
       backgroundThrottling: true,
     },
@@ -2506,7 +2506,7 @@ function getOrCreateGroupToolbarWindow() {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: false,
       backgroundThrottling: true,
     },
@@ -2535,7 +2535,7 @@ function getOrCreateDragGhostWindow() {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: false,
       backgroundThrottling: true,
     },
@@ -2678,7 +2678,7 @@ function secondaryWindow({ width, height, minWidth, minHeight, file, query, labe
     roundedCorners: false,     // Disabled: DWM OS rounding causes black square corner artifacts behind custom CSS border-radius!
     webPreferences: {
       preload: preloadPath(), contextIsolation: true, nodeIntegration: false,
-      sandbox: false, spellcheck: false, backgroundThrottling: true,
+      sandbox: true, spellcheck: false, backgroundThrottling: true,
     },
   });
   win.setMenu(null);
@@ -2690,7 +2690,7 @@ function secondaryWindow({ width, height, minWidth, minHeight, file, query, labe
   });
   win.webContents.on('will-navigate', (event, url) => {
     if (typeof url === 'string') {
-      if (url.startsWith('file://')) return;
+      if (isAllowedInternalUrl(url)) return;
       event.preventDefault();
       if (/^https?:\/\//i.test(url) || /^mailto:/i.test(url)) {
         openExternalUrl(url);
@@ -3909,6 +3909,16 @@ function onPomodoroDone({ finished, next, autoStarted }) {
 /* ==================================================================== *
  * IPC
  * ==================================================================== */
+
+function isAllowedInternalUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return false;
+  try {
+    const base = require('url').pathToFileURL(path.resolve(WINDOWS_DIR) + path.sep).href.toLowerCase();
+    return rawUrl.toLowerCase().startsWith(base);
+  } catch {
+    return false;
+  }
+}
 
 const { redactSettings, mergeSectionPreservingSecrets } = require('./src/core/redact-settings');
 
@@ -5974,7 +5984,7 @@ async function main() {
 
     contents.on('will-navigate', (event, url) => {
       if (typeof url === 'string') {
-        if (url.startsWith('file://')) return;
+        if (isAllowedInternalUrl(url)) return;
         event.preventDefault();
         if (/^https?:\/\//i.test(url) || /^mailto:/i.test(url)) {
           openExternalUrl(url);
@@ -5984,12 +5994,9 @@ async function main() {
   });
 
   if (session && session.defaultSession) {
-    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-      if (permission === 'media') {
-        callback(true);
-      } else {
-        callback(false);
-      }
+    session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
+      // Deny all runtime permission requests (including media) by default.
+      callback(false);
     });
   }
 

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="glass">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; img-src 'self' data:;">
   <title>شريط التحكم بالمجموعة</title>
   <style>
     * {
@@ -111,43 +112,6 @@
     </div>
   </div>
 
-  <script>
-    function applyGroupLang() {
-      const isEn = (window.widgets?.settings?.get()?.language === 'en');
-      document.documentElement.dir = isEn ? 'ltr' : 'rtl';
-      document.documentElement.lang = isEn ? 'en' : 'ar';
-      const lbl = document.getElementById('groupBlockLabel');
-      if (lbl) lbl.textContent = isEn ? 'Block' : 'كتلة';
-      const bG = document.getElementById('btnGrid');
-      if (bG) bG.title = isEn ? 'Arrange as grid ⊞' : 'ترتيب كشبكة منتظمة ⊞';
-      const bR = document.getElementById('btnRestore');
-      if (bR) bR.title = isEn ? 'Restore all normal size ⤢' : 'استعادة الحجم الطبيعي للكل ⤢';
-      const bD = document.getElementById('btnDismiss');
-      if (bD) bD.title = isEn ? 'Deselect ✕' : 'إلغاء التحديد ✕';
-    }
-    applyGroupLang();
-
-    if (window.widgets?.win?.onGroupUpdate) {
-      window.widgets.win.onGroupUpdate(({ count, theme, accent }) => {
-        applyGroupLang();
-        const isEn = (window.widgets?.settings?.get()?.language === 'en');
-        if (theme) document.documentElement.setAttribute('data-theme', theme);
-        if (accent) document.documentElement.style.setProperty('--accent', accent);
-        document.getElementById('groupCount').textContent = isEn ? `${count} items` : `${count} عناصر`;
-      });
-    }
-
-    document.getElementById('btnGrid').addEventListener('click', () => {
-      window.widgets?.group?.arrangeGrid?.();
-    });
-
-    document.getElementById('btnRestore').addEventListener('click', () => {
-      window.widgets?.group?.restoreAll?.();
-    });
-
-    document.getElementById('btnDismiss').addEventListener('click', () => {
-      window.widgets?.group?.dismiss?.();
-    });
-  </script>
+  <script src="js/group-toolbar.js"></script>
 </body>
 </html>
