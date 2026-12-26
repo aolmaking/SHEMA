@@ -10,6 +10,9 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 /** Wrap a main-process listener so callers get an unsubscribe function. */
 function on(channel, handler) {
+  if (typeof handler !== 'function') {
+    throw new TypeError(`Expected function listener for channel "${channel}"`);
+  }
   const wrapped = (_event, payload) => handler(payload);
   ipcRenderer.on(channel, wrapped);
   return () => ipcRenderer.removeListener(channel, wrapped);
@@ -297,8 +300,17 @@ contextBridge.exposeInMainWorld('widgets', {
     expand: (fid) => fid ? ipcRenderer.invoke('folder:expand', fid) : ipcRenderer.invoke('folder:expand'),
     collapse: (fid) => ipcRenderer.invoke('folder:collapse', fid),
     activateWidget: (id, fid) => ipcRenderer.invoke('folder:activate-widget', { id, folderId: fid }),
-    detachWidget: (id, coords, fid) => ipcRenderer.invoke('folder:detach-widget', { id, folderId: fid, ...coords }),
-    dragOutStart: (id, coords) => ipcRenderer.send('folder:drag-out-start', { id, ...coords }),
+    detachWidget: (id, coords, fid) => ipcRenderer.invoke('folder:detach-widget', {
+      id,
+      folderId: fid,
+      ...(typeof coords?.screenX === 'number' ? { screenX: coords.screenX } : {}),
+      ...(typeof coords?.screenY === 'number' ? { screenY: coords.screenY } : {}),
+    }),
+    dragOutStart: (id, coords) => ipcRenderer.send('folder:drag-out-start', {
+      id,
+      screenX: typeof coords?.screenX === 'number' ? coords.screenX : 0,
+      screenY: typeof coords?.screenY === 'number' ? coords.screenY : 0,
+    }),
     dragOutMove: (coords) => ipcRenderer.send('folder:drag-out-move', coords),
     dragOutCancel: () => ipcRenderer.send('folder:drag-out-cancel'),
     dragOutEnd: (payload) => ipcRenderer.invoke('folder:drag-out-end', payload),

@@ -3872,12 +3872,26 @@ function publicSettings() {
   return { ...settings.data, autoStart: autostart.isEnabled() };
 }
 
+const { assertSenderPage, sanitizeSettingsPatch, isSafeExternalUrl } = require('./src/core/ipc-guard');
+const WINDOWS_DIR = path.join(__dirname, 'windows');
+const guardSender = (e, allowed, ch) => assertSenderPage(e, allowed, ch, WINDOWS_DIR);
+const EMAIL_SENDERS = ['email.html', 'email-view.html'];
+const PHOTO_SENDERS = ['photo.html', 'settings.html'];
+const BACKUP_SENDERS = ['settings.html', 'habits-dashboard.html'];
+const WIDGET_SETTINGS_SENDERS = [
+  'settings.html', 'clock.html', 'calendar.html', 'todo.html', 'habits.html',
+  'habits-dashboard.html', 'notes.html', 'email.html', 'photo.html',
+  'pomodoro.html', 'quran.html', 'tafsir.html', 'hadith.html', 'folder.html',
+  'task.html', 'event.html',
+];
+
 function registerIpc() {
   ipcMain.handle('settings:get', () => publicSettings());
 
-  ipcMain.handle('settings:set', (_e, patch) => {
+  ipcMain.handle('settings:set', (e, patch) => {
+    guardSender(e, WIDGET_SETTINGS_SENDERS, 'settings:set');
     const before = { ...settings.data };
-    const clean = { ...patch };
+    const clean = sanitizeSettingsPatch(patch);
 
     if ('autoStart' in clean) {
       try { autostart.set(Boolean(clean.autoStart)); } catch (err) { console.error('autostart:', err.message); }
@@ -3960,7 +3974,8 @@ function registerIpc() {
     ecoSettings: settings.get('eco', DEFAULTS.eco),
   }));
 
-  ipcMain.handle('settings:reset', () => {
+  ipcMain.handle('settings:reset', (e) => {
+    guardSender(e, ['settings.html'], 'settings:reset');
     try {
       const { defaultBackupManager } = require('./src/core/backup-manager');
       defaultBackupManager.createSnapshot(paths.settings, settings.data, 'pre_reset', true);
@@ -4009,7 +4024,8 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('backup:create-checkpoint', (_e, { store, reason } = {}) => {
+  ipcMain.handle('backup:create-checkpoint', (e, { store, reason } = {}) => {
+    guardSender(e, BACKUP_SENDERS, 'backup:create-checkpoint');
     try {
       const { defaultBackupManager } = require('./src/core/backup-manager');
       const targetStore = store || 'all';
@@ -4055,7 +4071,8 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('backup:auto-heal', (_e, storeName) => {
+  ipcMain.handle('backup:auto-heal', (e, storeName) => {
+    guardSender(e, BACKUP_SENDERS, 'backup:auto-heal');
     try {
       const { defaultBackupManager } = require('./src/core/backup-manager');
       const targetStore = storeName || 'settings';
@@ -4087,6 +4104,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('backup:export-archive', async (e, { password } = {}) => {
+    guardSender(e, BACKUP_SENDERS, 'backup:export-archive');
     try {
       const { defaultBackupManager } = require('./src/core/backup-manager');
       try {
@@ -4115,6 +4133,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('backup:import-archive', async (e, { password } = {}) => {
+    guardSender(e, BACKUP_SENDERS, 'backup:import-archive');
     try {
       const { defaultBackupManager } = require('./src/core/backup-manager');
       const win = senderWindow(e);
@@ -5340,7 +5359,8 @@ function registerIpc() {
       unreadCount: emailEngine.getUnreadCount(),
     };
   });
-  ipcMain.handle('email:test', async (_e, cfg) => {
+  ipcMain.handle('email:test', async (e, cfg) => {
+    guardSender(e, ['settings.html', 'email.html'], 'email:test');
     const res = await emailEngine.testConnection(cfg);
     if (res && res.ok && cfg && cfg.user && cfg.pass) {
       const emailPatch = {
@@ -5360,18 +5380,30 @@ function registerIpc() {
     }
     return res;
   });
-  ipcMain.handle('email:getFull', async (_e, uid) => emailEngine.getFullMessage(uid));
-  ipcMain.handle('email:markRead', (_e, uid) => {
+  ipcMain.handle('email:getFull', async (e, uid) => {
+    guardSender(e, EMAIL_SENDERS, 'email:getFull');
+    return emailEngine.getFullMessage(uid);
+  });
+  ipcMain.handle('email:markRead', (e, uid) => {
+    guardSender(e, EMAIL_SENDERS, 'email:markRead');
     emailEngine.markRead(uid, true);
     return true;
   });
-  ipcMain.handle('email:markUnread', (_e, uid) => {
+  ipcMain.handle('email:markUnread', (e, uid) => {
+    guardSender(e, EMAIL_SENDERS, 'email:markUnread');
     emailEngine.markRead(uid, false);
     return true;
   });
-  ipcMain.handle('email:delete', async (_e, uid) => emailEngine.deleteMessage(uid));
-  ipcMain.handle('email:send', async (_e, data) => emailEngine.sendMail(data));
+  ipcMain.handle('email:delete', async (e, uid) => {
+    guardSender(e, EMAIL_SENDERS, 'email:delete');
+    return emailEngine.deleteMessage(uid);
+  });
+  ipcMain.handle('email:send', async (e, data) => {
+    guardSender(e, EMAIL_SENDERS, 'email:send');
+    return emailEngine.sendMail(data);
+  });
   ipcMain.handle('email:pickAttachments', async (e) => {
+    guardSender(e, EMAIL_SENDERS, 'email:pickAttachments');
     const win = senderWindow(e) || windows.get('email');
     const res = await dialog.showOpenDialog(win, {
       title: 'إرفاق ملفات',
@@ -5394,6 +5426,7 @@ function registerIpc() {
     return files;
   });
   ipcMain.handle('email:saveAttachment', async (e, att) => {
+    guardSender(e, EMAIL_SENDERS, 'email:saveAttachment');
     const win = senderWindow(e) || windows.get('email');
     const res = await dialog.showSaveDialog(win, {
       title: 'حفظ المرفق',
@@ -5408,7 +5441,8 @@ function registerIpc() {
       return { ok: false, error: err.message };
     }
   });
-  ipcMain.handle('email:openAttachment', async (_e, att) => {
+  ipcMain.handle('email:openAttachment', async (e, att) => {
+    guardSender(e, EMAIL_SENDERS, 'email:openAttachment');
     try {
       const tmpDir = path.join(app.getPath('temp'), 'mirqat-attachments');
       if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
@@ -5423,7 +5457,8 @@ function registerIpc() {
   });
 
   /* ---- photo ---- */
-  ipcMain.handle('photo:pick', async (_e) => {
+  ipcMain.handle('photo:pick', async (e) => {
+    guardSender(e, PHOTO_SENDERS, 'photo:pick');
     let defaultPath;
     try { defaultPath = app.getPath('pictures'); } catch { /* ignore */ }
     const res = await dialog.showOpenDialog({
@@ -5439,7 +5474,8 @@ function registerIpc() {
     return { path: res.filePaths[0] };
   });
 
-  ipcMain.handle('photo:pickFolder', async (_e) => {
+  ipcMain.handle('photo:pickFolder', async (e) => {
+    guardSender(e, PHOTO_SENDERS, 'photo:pickFolder');
     let defaultPath;
     try { defaultPath = app.getPath('pictures'); } catch { /* ignore */ }
     const res = await dialog.showOpenDialog({
@@ -5451,7 +5487,8 @@ function registerIpc() {
     return { folder: res.filePaths[0] };
   });
 
-  ipcMain.handle('photo:setPath', (_e, filePath) => {
+  ipcMain.handle('photo:setPath', (e, filePath) => {
+    guardSender(e, PHOTO_SENDERS, 'photo:setPath');
     if (!filePath) return false;
     const cur = settings.get('photo', {});
     settings.merge({ photo: { ...cur, mode: 'single', path: filePath } });
@@ -5459,7 +5496,8 @@ function registerIpc() {
     return true;
   });
 
-  ipcMain.handle('photo:get', async (_e, filePath) => {
+  ipcMain.handle('photo:get', async (e, filePath) => {
+    guardSender(e, PHOTO_SENDERS, 'photo:get');
     if (!filePath || !fs.existsSync(filePath)) return null;
     try {
       const ext = path.extname(filePath).toLowerCase().replace('.', '');
@@ -5475,7 +5513,8 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('photo:listFolder', async (_e, folderPath) => {
+  ipcMain.handle('photo:listFolder', async (e, folderPath) => {
+    guardSender(e, PHOTO_SENDERS, 'photo:listFolder');
     if (!folderPath || !fs.existsSync(folderPath)) return { photos: [] };
     try {
       const validExts = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.svg', '.avif']);
@@ -5738,7 +5777,7 @@ function registerIpc() {
   });
 
   ipcMain.on('shell:open', (_e, url) => {
-    if (typeof url === 'string' && (/^https?:\/\//i.test(url) || /^mailto:/i.test(url))) openExternalUrl(url);
+    if (isSafeExternalUrl(url)) openExternalUrl(url);
   });
 
   registerGestures();
