@@ -3767,7 +3767,9 @@ function registerIpc() {
         return results;
       }
 
-      const p = paths[targetStore] || path.join(paths.root, `${targetStore}.json`);
+      const { resolveAllowedStorePath } = require('./src/core/backup-manager');
+      const p = resolveAllowedStorePath(targetStore, paths.root);
+      if (!p) return null;
       let data = null;
       if (targetStore === 'settings') data = settings.data;
       else if (targetStore === 'habits') data = typeof habitsStore !== 'undefined' ? habitsStore.data : null;
@@ -3776,7 +3778,7 @@ function registerIpc() {
       else if (targetStore === 'atlas') data = typeof atlasEngine !== 'undefined' && atlasEngine && atlasEngine.store ? atlasEngine.store.data : null;
       else if (targetStore === 'calendarEvents') data = typeof calendarEventsStore !== 'undefined' ? calendarEventsStore.data : null;
       else if (fs.existsSync(p)) {
-        try { data = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (_) { }
+        try { data = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch (_) { }
       }
       if (data) {
         return defaultBackupManager.createSnapshot(p, data, reason || 'manual', true);
@@ -3790,14 +3792,14 @@ function registerIpc() {
   ipcMain.handle('backup:auto-heal', (e, storeName) => {
     guardSender(e, BACKUP_SENDERS, 'backup:auto-heal');
     try {
-      const { defaultBackupManager } = require('./src/core/backup-manager');
+      const { defaultBackupManager, resolveAllowedStorePath } = require('./src/core/backup-manager');
       const targetStore = storeName || 'settings';
-      const p = paths[targetStore] || path.join(paths.root, `${targetStore}.json`);
+      const p = resolveAllowedStorePath(targetStore, paths.root);
+      if (!p) return { success: false, error: `Invalid or disallowed store: ${targetStore}` };
       const recovered = defaultBackupManager.autoRecover(p);
       if (recovered) {
         if (targetStore === 'settings') {
-          settings.merge(recovered);
-          settings.flush();
+          settings.reload({ discardPending: true });
           broadcast('settings:changed', publicSettings());
         } else if (targetStore === 'todos') {
           todos.merge(recovered);
@@ -3822,7 +3824,10 @@ function registerIpc() {
   ipcMain.handle('backup:export-archive', async (e, { password } = {}) => {
     guardSender(e, BACKUP_SENDERS, 'backup:export-archive');
     try {
-      const { defaultBackupManager } = require('./src/core/backup-manager');
+      const { defaultBackupManager, MIN_EXPORT_PASSWORD_LEN } = require('./src/core/backup-manager');
+      if (typeof password !== 'string' || password.length < MIN_EXPORT_PASSWORD_LEN) {
+        return { success: false, error: `Export requires a password of at least ${MIN_EXPORT_PASSWORD_LEN} characters.` };
+      }
       try {
         if (settings && settings.flush) settings.flush();
         if (todos && todos.flush) todos.flush();
@@ -3841,14 +3846,14 @@ function registerIpc() {
         filters: [{ name: 'SHĒMA Encrypted Vault', extensions: ['shemabak'] }],
       });
       if (res.canceled || !res.filePath) return { canceled: true };
-      defaultBackupManager.exportEncryptedArchive(password || 'shema-secure', res.filePath);
+      defaultBackupManager.exportEncryptedArchive(password, res.filePath);
       return { success: true, filePath: res.filePath };
     } catch (err) {
       return { success: false, error: err.message };
     }
   });
 
-  ipcMain.handle('backup:import-archive', async (e, { password } = {}) => {
+  ipcMain.handle('backup:import-archive', async (e, { password, allowLegacyPassword = false } = {}) => {
     guardSender(e, BACKUP_SENDERS, 'backup:import-archive');
     try {
       const { defaultBackupManager } = require('./src/core/backup-manager');
@@ -3859,30 +3864,44 @@ function registerIpc() {
         properties: ['openFile'],
       });
       if (res.canceled || !res.filePaths || !res.filePaths[0]) return { canceled: true };
-      const result = defaultBackupManager.importEncryptedArchive(res.filePaths[0], password || 'shema-secure');
-      // Reload active in-memory stores and notify renderer windows
+      const result = defaultBackupManager.importEncryptedArchive(res.filePaths[0], password, null, { allowLegacyPassword });
+      // P4.6: Full replace (reload({ discardPending: true })) & broadcast across ALL active stores
       try {
         if (fs.existsSync(paths.settings)) {
-          const raw = fs.readFileSync(paths.settings, 'utf8');
-          settings.merge(JSON.parse(raw));
+          if (canUseSafeStorage(safeStorage)) {
+            migrateSecretsToSafeStorage({ settingsPath: paths.settings, secretsPath: paths.secrets, safeStorage });
+          }
+          settings.reload({ discardPending: true });
+          if (canUseSafeStorage(safeStorage)) {
+            hydrateSettingsInMemory(settings.data, loadDecryptedSecrets({ secretsPath: paths.secrets, safeStorage }));
+          }
           broadcast('settings:changed', publicSettings());
         }
         if (fs.existsSync(paths.todos)) {
-          const raw = fs.readFileSync(paths.todos, 'utf8');
-          todos.merge(JSON.parse(raw));
+          todos.reload({ discardPending: true });
           broadcast('todos:changed', todos.data);
         }
         if (fs.existsSync(paths.notes)) {
-          const raw = fs.readFileSync(paths.notes, 'utf8');
-          notes.merge(JSON.parse(raw));
+          notes.reload({ discardPending: true });
           broadcast('notes:changed', notes.data);
         }
         if (typeof habitsStore !== 'undefined' && fs.existsSync(paths.habits)) {
-          const raw = fs.readFileSync(paths.habits, 'utf8');
-          habitsStore.merge(JSON.parse(raw));
+          habitsStore.reload({ discardPending: true });
           broadcast('habits:changed', habitsStore.data);
         }
+        if (typeof calendarEventsStore !== 'undefined' && fs.existsSync(paths.calendarEvents)) {
+          calendarEventsStore.reload({ discardPending: true });
+          broadcast('calendar:events-changed', calendarEventsStore.get('events', []));
+        }
+        if (typeof dispatchQueueStore !== 'undefined' && fs.existsSync(paths.dispatchQueue)) {
+          dispatchQueueStore.reload({ discardPending: true });
+        }
+        if (typeof emailEngine !== 'undefined' && emailEngine?.store && fs.existsSync(paths.emails)) {
+          emailEngine.store.reload({ discardPending: true });
+          broadcast('email:update', { items: emailEngine.getItems(), unreadCount: emailEngine.getUnreadCount() });
+        }
         if (typeof atlasEngine !== 'undefined' && atlasEngine && fs.existsSync(paths.atlas)) {
+          atlasEngine.store?.store?.reload?.({ discardPending: true });
           broadcast('atlas:updated', await atlasEngine.getDashboardState(settings.get('language') || 'ar'));
         }
       } catch (_) { }

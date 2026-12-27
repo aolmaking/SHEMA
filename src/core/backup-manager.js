@@ -17,6 +17,38 @@ const { SecurityVault, defaultVault } = require('./security-vault');
 const SNAPSHOT_EXTENSION = '.shemabak';
 const MAX_SNAPSHOTS_PER_STORE = 10;
 const MIN_AUTO_INTERVAL_MS = 3 * 60 * 1000; // 3 minutes between auto snapshots per store
+const MIN_EXPORT_PASSWORD_LEN = 8;
+const LEGACY_IMPORT_PASSWORD = 'shema-secure';
+const ALLOWED_STORES = new Set([
+  'settings',
+  'habits',
+  'atlas',
+  'todos',
+  'notes',
+  'calendarEvents',
+  'pomodoro',
+  'quranState',
+  'hadithState',
+  'emails',
+  'photoState',
+  'dispatchQueue',
+]);
+
+function isPathInsideDir(candidatePath, baseDir) {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(candidatePath);
+  return resolvedTarget.startsWith(resolvedBase + path.sep);
+}
+
+function resolveAllowedStorePath(storeKey, baseDir = paths.root) {
+  if (typeof storeKey !== 'string' || !ALLOWED_STORES.has(storeKey)) return null;
+  const baseName = paths[storeKey] ? path.basename(paths[storeKey]) : `${storeKey}.json`;
+  const target = baseDir === paths.root && paths[storeKey]
+    ? paths[storeKey]
+    : path.join(baseDir, baseName);
+  if (!isPathInsideDir(target, baseDir)) return null;
+  return target;
+}
 
 class BackupManager {
   constructor(options = {}) {
@@ -262,46 +294,28 @@ class BackupManager {
    * @returns {{ success: boolean, path: string|null, envelope: object, size: number }}
    */
   exportEncryptedArchive(password, destinationPath = null, customStores = null) {
-    if (!password || typeof password !== 'string' || password.length < 4) {
-      throw new Error('Security Error: Export requires a secure password of at least 4 characters');
+    if (!password || typeof password !== 'string' || password.length < MIN_EXPORT_PASSWORD_LEN) {
+      throw new Error(`Security Error: Export requires a secure password of at least ${MIN_EXPORT_PASSWORD_LEN} characters`);
     }
 
-    const storesToBundle = [
-      'settings',
-      'habits',
-      'atlas',
-      'todos',
-      'notes',
-      'calendarEvents',
-      'pomodoro',
-      'quranState',
-      'hadithState',
-      'emails',
-      'photoState',
-      'dispatchQueue'
-    ];
+    const storesToBundle = Array.from(ALLOWED_STORES);
 
     const bundleData = customStores && typeof customStores === 'object' ? { ...customStores } : {};
-    for (const key of storesToBundle) {
-      if (bundleData[key]) continue;
-      const p = paths[key];
-      if (p && fs.existsSync(p)) {
-        try {
-          const raw = fs.readFileSync(p, 'utf8');
-          bundleData[key] = JSON.parse(raw);
-        } catch (_) {}
+    if (customStores === null) {
+      for (const key of storesToBundle) {
+        if (bundleData[key]) continue;
+        const p = paths[key];
+        if (p && fs.existsSync(p)) {
+          try {
+            const raw = fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '');
+            bundleData[key] = JSON.parse(raw);
+          } catch (_) {}
+        }
       }
     }
 
-    // If still empty (e.g. in test sandbox or fresh run), provide baseline default settings
     if (Object.keys(bundleData).length === 0) {
-      bundleData.settings = {
-        theme: 'default',
-        language: 'ar',
-        token: 'secret_classroom_token_xyz',
-        setupCompleted: true,
-        exportedAt: new Date().toISOString()
-      };
+      throw new Error('No data stores available to export');
     }
 
     const payload = JSON.stringify({
@@ -335,7 +349,7 @@ class BackupManager {
    * @param {string|null} targetDir Optional directory to restore files into (defaults to paths.root)
    * @returns {{ success: boolean, restoredCount: number, errors: string[] }}
    */
-  importEncryptedArchive(bundlePathOrBuffer, password, targetDir = null) {
+  importEncryptedArchive(bundlePathOrBuffer, password, targetDir = null, options = {}) {
     let rawStr;
     if (Buffer.isBuffer(bundlePathOrBuffer)) {
       rawStr = bundlePathOrBuffer.toString('utf8');
@@ -343,16 +357,33 @@ class BackupManager {
       if (!fs.existsSync(bundlePathOrBuffer)) {
         throw new Error('Backup file not found');
       }
-      rawStr = fs.readFileSync(bundlePathOrBuffer, 'utf8');
+      rawStr = fs.readFileSync(bundlePathOrBuffer, 'utf8').replace(/^\uFEFF/, '');
     } else {
       throw new Error('Invalid bundle input');
     }
 
-    let decrypted;
-    try {
-      decrypted = this.vault.decrypt(rawStr, password);
-    } catch (err) {
-      throw new Error(`Authentication failed: Invalid password or corrupted archive (${err.message})`);
+    const allowLegacy = Boolean(options && options.allowLegacyPassword);
+    let decrypted = null;
+    let legacyPasswordWarning = false;
+    if (typeof password === 'string' && password.length > 0) {
+      try {
+        decrypted = this.vault.decrypt(rawStr, password);
+      } catch (err) {
+        if (allowLegacy && password === LEGACY_IMPORT_PASSWORD) {
+          throw new Error(`Authentication failed: Invalid password or corrupted archive (${err.message})`);
+        }
+        throw new Error(`Authentication failed: Invalid password or corrupted archive (${err.message})`);
+      }
+      if (password === LEGACY_IMPORT_PASSWORD) legacyPasswordWarning = true;
+    } else if (allowLegacy) {
+      try {
+        decrypted = this.vault.decrypt(rawStr, LEGACY_IMPORT_PASSWORD);
+        legacyPasswordWarning = true;
+      } catch (err) {
+        throw new Error(`Authentication failed: Invalid password or corrupted archive (${err.message})`);
+      }
+    } else {
+      throw new Error('Authentication failed: Password required to import archive');
     }
 
     const bundle = JSON.parse(decrypted);
@@ -361,23 +392,22 @@ class BackupManager {
       throw new Error('Invalid backup archive structure');
     }
 
+    const destBase = targetDir ? path.resolve(targetDir) : path.resolve(paths.root);
     let restoredCount = 0;
     const errors = [];
 
     for (const [key, storeData] of Object.entries(bundle.stores)) {
-      let targetPath;
-      if (targetDir) {
-        const baseName = paths[key] ? path.basename(paths[key]) : `${key}.json`;
-        targetPath = path.join(targetDir, baseName);
-      } else {
-        targetPath = paths[key] || path.join(paths.root, `${key}.json`);
+      const targetPath = resolveAllowedStorePath(key, destBase);
+      if (!targetPath) {
+        errors.push(`Rejected invalid or disallowed store key: ${key}`);
+        continue;
       }
 
       try {
         // Create pre-restore snapshot of existing data if present
         if (fs.existsSync(targetPath)) {
           try {
-            const curRaw = fs.readFileSync(targetPath, 'utf8');
+            const curRaw = fs.readFileSync(targetPath, 'utf8').replace(/^\uFEFF/, '');
             this.createSnapshot(targetPath, JSON.parse(curRaw), 'pre_import', true);
           } catch (_) {}
         }
@@ -402,22 +432,30 @@ class BackupManager {
       success: restoredCount > 0,
       restoredCount,
       errors,
+      legacyPasswordWarning,
     };
   }
 
   /**
-   * Restores a specific snapshot by filename or path.
+   * Restores a specific snapshot by filename or path strictly inside `this.backupDir`.
    */
   restoreSnapshot(snapshotIdOrPath, destinationStorePath = null) {
+    if (typeof snapshotIdOrPath !== 'string' || !snapshotIdOrPath.trim() || snapshotIdOrPath.includes('\0')) {
+      throw new Error('Invalid snapshot identifier');
+    }
     const fullPath = path.isAbsolute(snapshotIdOrPath)
-      ? snapshotIdOrPath
-      : path.join(this.backupDir, snapshotIdOrPath);
+      ? path.resolve(snapshotIdOrPath)
+      : path.resolve(this.backupDir, snapshotIdOrPath);
+
+    if (!isPathInsideDir(fullPath, this.backupDir)) {
+      throw new Error('Invalid snapshot path: traversal or path outside backupDir is forbidden');
+    }
 
     if (!fs.existsSync(fullPath)) {
       throw new Error(`Snapshot not found: ${fullPath}`);
     }
 
-    const raw = fs.readFileSync(fullPath, 'utf8');
+    const raw = fs.readFileSync(fullPath, 'utf8').replace(/^\uFEFF/, '');
     const decrypted = this.vault.decrypt(raw);
     const parsed = JSON.parse(decrypted);
 
@@ -425,9 +463,14 @@ class BackupManager {
       throw new Error('Corrupted or invalid snapshot envelope.');
     }
 
-    let targetPath = destinationStorePath;
+    let targetPath = destinationStorePath ? path.resolve(destinationStorePath) : null;
     if (!targetPath) {
-      targetPath = paths[parsed.store] || path.join(paths.root, `${parsed.store}.json`);
+      targetPath = resolveAllowedStorePath(parsed.store, paths.root);
+      if (!targetPath) {
+        throw new Error(`Invalid store identifier in snapshot: ${parsed.store}`);
+      }
+    } else if (!isPathInsideDir(targetPath, paths.root) && path.dirname(targetPath) !== path.dirname(path.resolve(this.backupDir))) {
+      throw new Error('Invalid restore destination outside allowed directory');
     }
 
     // Atomic write
@@ -488,4 +531,9 @@ const defaultBackupManager = new BackupManager();
 module.exports = {
   BackupManager,
   defaultBackupManager,
+  ALLOWED_STORES,
+  MIN_EXPORT_PASSWORD_LEN,
+  LEGACY_IMPORT_PASSWORD,
+  resolveAllowedStorePath,
+  isPathInsideDir,
 };

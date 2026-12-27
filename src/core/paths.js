@@ -25,7 +25,19 @@ if (!base) {
   }
 }
 
-if (!base) base = path.join(os.homedir(), '.mirqat-widgets');
+if (!base) {
+  const newHome = path.join(os.homedir(), '.shema');
+  const legacyHome = path.join(os.homedir(), '.mirqat-widgets');
+  // Non-destructive: copy legacy CLI folder once if ~/.shema doesn't exist yet; never delete old data.
+  if (!fs.existsSync(newHome) && fs.existsSync(legacyHome)) {
+    try {
+      fs.cpSync(legacyHome, newHome, { recursive: true });
+    } catch {
+      base = legacyHome;
+    }
+  }
+  if (!base) base = newHome;
+}
 
 const dirs = {
   root: base,

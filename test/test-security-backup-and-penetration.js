@@ -239,7 +239,14 @@ try {
   const archiveFile = path.join(testDir, 'shema_sovereign_export.shemabak');
   const userPassword = 'CorrectWayfinderPassword!2026';
 
-  const exportResult = backupManager.exportEncryptedArchive(userPassword, archiveFile);
+  const exportResult = backupManager.exportEncryptedArchive(userPassword, archiveFile, {
+    settings: {
+      theme: 'default',
+      language: 'ar',
+      token: 'secret_classroom_token_xyz',
+      setupCompleted: true,
+    },
+  });
   assert.strictEqual(exportResult.success, true);
   assert.ok(fs.existsSync(archiveFile), 'Archive file must exist');
 
