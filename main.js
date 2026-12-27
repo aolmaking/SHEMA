@@ -61,6 +61,7 @@ const { createTrayController } = require('./src/main/tray');
 const { createWindowManager } = require('./src/main/windows');
 const { isMiniBounds, computeGroupDeltaBounds } = require('./src/main/gestures');
 const { registerBackupReadIpc, registerBrowserIpc } = require('./src/main/ipc');
+const { sanitizeFolderPatch } = require('./src/core/schemas');
 
 const currentPowerState = {
   onBattery: false,
@@ -4337,21 +4338,7 @@ function registerIpc() {
     const fid = data?.id || win?._folderId || Object.keys(getFolders())[0] || 'folder_1';
     const folders = getFolders();
     const cur = folders[fid] || { id: fid, title: 'أدوات مساعدة', widgetIds: [], quickSlots: [] };
-    // Reject overwriting protected identity/layout fields (id, widgetIds, bounds)
-    const patch = (data && typeof data === 'object' && !Array.isArray(data)) ? { ...data } : {};
-    delete patch.id;
-    delete patch.widgetIds;
-    delete patch.bounds;
-    delete patch.__proto__;
-    delete patch.constructor;
-    delete patch.prototype;
-    const updated = {
-      ...cur,
-      ...patch,
-      id: cur.id,
-      widgetIds: cur.widgetIds,
-      ...(cur.bounds !== undefined ? { bounds: cur.bounds } : {}),
-    };
+    const updated = sanitizeFolderPatch(data, cur);
     folders[fid] = updated;
     saveFolders(folders);
     broadcast('folder:changed', updated);

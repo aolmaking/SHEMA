@@ -13,8 +13,8 @@ assert.ok(folderSetMatch, 'folder:set handler must exist');
 const folderSetBlock = folderSetMatch[0];
 assert.ok(!/const updated = \{ \.\.\.cur, \.\.\.\(data \|\| \{\}\) \};/.test(folderSetBlock),
   'folder:set must not blindly spread data over cur (would overwrite id/widgetIds/bounds)');
-assert.ok(/delete\s+\w+\.id/.test(folderSetBlock) || /id:\s*cur\.id/.test(folderSetBlock) || /sanitized/.test(folderSetBlock),
-  'folder:set must protect id, widgetIds, and bounds');
+assert.ok(folderSetBlock.includes('sanitizeFolderPatch(data, cur)'),
+  'folder:set must protect id, widgetIds, and bounds via sanitizeFolderPatch');
 
 // 2. photo.js must preserve slideshow position when folder path has not changed
 const photoSrc = fs.readFileSync(path.join(root, 'windows/js/photo.js'), 'utf8');
