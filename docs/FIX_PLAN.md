@@ -96,12 +96,12 @@ Order by P1 results. Re-measure after each task; revert changes with no measurab
 
 ## Phase 6: Architecture
 No behavior changes; one module per commit; re-measure after.
-- [ ] P6.1 Split `main.js` into `src/main/{windows,gestures,ipc,tray,services}`.
-- [ ] P6.2 Shared schemas for IPC and domain data used by producers and consumers.
-- [ ] P6.3 Split `settings.js` (i18n to JSON) and `habits-dashboard.js` (Atlas lazy-loaded).
-- [ ] P6.4 Deduplicate `adaptive-layout-engine.js`, widget helpers, CSS; remove dead code (after D3).
-- [ ] P6.5 Evaluate reducing renderer processes / window count only if P2 misses targets. Write a proposal first.
-- [ ] P6.6 Replace blocking `alert/confirm/prompt`; move hardcoded strings to i18n; add focus and `aria-*`.
+- [x] P6.1 Split `main.js` into `src/main/{windows,gestures,ipc,tray,services}`.
+- [x] P6.2 Shared schemas for IPC and domain data used by producers and consumers.
+- [x] P6.3 Split `settings.js` (i18n to JSON) and `habits-dashboard.js` (Atlas lazy-loaded).
+- [x] P6.4 Deduplicate `adaptive-layout-engine.js`, widget helpers, CSS; remove dead code (after D3). *(`atlas-enemies.js` kept untouched per D3.)*
+- [~] P6.5 Evaluate reducing renderer processes / window count only if P2 misses targets. Write a proposal first. *(Proposal written at `docs/P6.5-PROCESS-COUNT-PROPOSAL.md`; awaiting approval.)*
+- [~] P6.6 Replace blocking `alert/confirm/prompt`; move hardcoded strings to i18n; add focus and `aria-*`. *(Accessible `UI.notice`/`UI.confirmDialog`/`UI.promptDialog` added; `email-view.js`, `email.js`, `event.js`, `atlas-dashboard.js` migrated; 28 calls remain in `calendar.js`, `habits.js`, `habits-dashboard.js`.)*
 
 ## Phase 7: Tests, packaging, docs
 - [ ] P7.1 One `test/` folder with `node --test`; replace grep-only tests; run all files.
