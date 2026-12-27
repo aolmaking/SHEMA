@@ -991,16 +991,16 @@ function getOpenWaPaths() {
   return mainServices.getOpenWaPaths(__dirname);
 }
 
-const ensureOpenWaApiKey = mainServices.createOpenWaKeyHelper(settings);
-const getOpenWaAuthDir = mainServices.createOpenWaAuthDirHelper({ paths, appRoot: __dirname, debugLog });
+function ensureOpenWaApiKey() { return mainServices.createOpenWaKeyHelper(settings)(); }
+function getOpenWaAuthDir() { return mainServices.createOpenWaAuthDirHelper({ paths, appRoot: __dirname, debugLog })(); }
 
 function openwaHeaders() {
   const key = ensureOpenWaApiKey();
   return { 'X-API-Key': key };
 }
 
-const checkOpenWaOnline = mainServices.createOpenWaStatusChecker({ openwaHeaders });
-const getNodeExecutable = mainServices.getNodeExecutable;
+function checkOpenWaOnline() { return mainServices.createOpenWaStatusChecker({ openwaHeaders })(); }
+function getNodeExecutable() { return mainServices.getNodeExecutable(); }
 
 let openwaStartPromise = null;
 
@@ -1182,9 +1182,15 @@ let quranTimer = null;
  * External Links & Google Chrome Profile Launcher
  * ==================================================================== */
 
-const getChromeProfiles = mainServices.getChromeProfiles;
-const findChromeExecutable = mainServices.findChromeExecutable;
-const openExternalUrl = mainServices.createBrowserLauncher({ settings, defaults: DEFAULTS, shell, debugLog });
+let _openExternalUrlImpl = null;
+function getChromeProfiles() { return mainServices.getChromeProfiles(); }
+function findChromeExecutable() { return mainServices.findChromeExecutable(); }
+function openExternalUrl(url) {
+  if (!_openExternalUrlImpl) {
+    _openExternalUrlImpl = mainServices.createBrowserLauncher({ settings, defaults: DEFAULTS, shell, debugLog });
+  }
+  return _openExternalUrlImpl(url);
+}
 
 function preloadPath() {
   return path.join(__dirname, 'preload.js');
@@ -2552,16 +2558,16 @@ function secondaryWindow({ width, height, minWidth, minHeight, file, query, labe
 }
 
 const windowMgr = createWindowManager({ windows, secondaryWindow, primaryArea, settings });
-const openTafsir = windowMgr.openTafsir;
-const openHadith = windowMgr.openHadith;
-const openTask = windowMgr.openTask;
-const openEventWindow = windowMgr.openEventWindow;
-const openSettings = windowMgr.openSettings;
-const openEmailViewer = windowMgr.openEmailViewer;
-const openHabitsDashboardWindow = windowMgr.openHabitsDashboardWindow;
-const allWindows = windowMgr.allWindows;
-const broadcast = windowMgr.broadcast;
-const applyWindowLevel = windowMgr.applyWindowLevel;
+function openTafsir(key) { return windowMgr.openTafsir(key); }
+function openHadith(id) { return windowMgr.openHadith(id); }
+function openTask(id) { return windowMgr.openTask(id); }
+function openEventWindow(opts = {}) { return windowMgr.openEventWindow(opts); }
+function openSettings(section) { return windowMgr.openSettings(section); }
+function openEmailViewer(dataOrUid) { return windowMgr.openEmailViewer(dataOrUid); }
+function openHabitsDashboardWindow(opts = {}) { return windowMgr.openHabitsDashboardWindow(opts); }
+function allWindows() { return windowMgr.allWindows(); }
+function broadcast(channel, payload) { return windowMgr.broadcast(channel, payload); }
+function applyWindowLevel() { return windowMgr.applyWindowLevel(); }
 
 /* ==================================================================== *
  * Tray
@@ -2591,10 +2597,10 @@ const trayCtrl = createTrayController({
   openSettings,
   onQuit: () => { quitting = true; },
 });
-const trayImage = trayCtrl.trayImage;
-const fmtRemaining = trayCtrl.fmtRemaining;
-const updateTrayTooltip = trayCtrl.updateTrayTooltip;
-const rebuildTray = trayCtrl.rebuildTray;
+function trayImage() { return trayCtrl.trayImage(); }
+function fmtRemaining(ms) { return trayCtrl.fmtRemaining(ms); }
+function updateTrayTooltip() { return trayCtrl.updateTrayTooltip(); }
+function rebuildTray() { return trayCtrl.rebuildTray(); }
 function createTray() {
   tray = trayCtrl.createTray();
 }
