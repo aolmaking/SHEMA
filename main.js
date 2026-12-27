@@ -59,6 +59,8 @@ const { Store } = require('./src/core/store');
 const mainServices = require('./src/main/services');
 const { createTrayController } = require('./src/main/tray');
 const { createWindowManager } = require('./src/main/windows');
+const { isMiniBounds, computeGroupDeltaBounds } = require('./src/main/gestures');
+const { registerBackupReadIpc, registerBrowserIpc } = require('./src/main/ipc');
 
 const currentPowerState = {
   onBattery: false,
@@ -3700,31 +3702,9 @@ function registerIpc() {
   });
 
   /* ---- sovereign backup & auto-recovery vault ---- */
-  ipcMain.handle('backup:get-stats', () => {
-    try {
-      const { defaultBackupManager } = require('./src/core/backup-manager');
-      return defaultBackupManager.getStats();
-    } catch (err) {
-      return { error: err.message, totalSnapshots: 0 };
-    }
-  });
-
-  ipcMain.handle('backup:list', (_e, storeName) => {
-    try {
-      const { defaultBackupManager } = require('./src/core/backup-manager');
-      return defaultBackupManager.listSnapshots(storeName);
-    } catch (err) {
-      return [];
-    }
-  });
-
-  ipcMain.handle('backup:list-snapshots', (_e, storeName) => {
-    try {
-      const { defaultBackupManager } = require('./src/core/backup-manager');
-      return defaultBackupManager.listSnapshots(storeName);
-    } catch (err) {
-      return [];
-    }
+  registerBackupReadIpc({
+    ipcMain,
+    getBackupManager: () => require('./src/core/backup-manager').defaultBackupManager,
   });
 
   ipcMain.handle('backup:create-checkpoint', (e, { store, reason } = {}) => {
@@ -3879,33 +3859,14 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('browser:getProfiles', () => {
-    const chromeExe = findChromeExecutable();
-    return {
-      chromeFound: Boolean(chromeExe),
-      chromePath: chromeExe || '',
-      profiles: getChromeProfiles(),
-      current: settings.get('browser', DEFAULTS.browser || {}),
-    };
-  });
-
-  ipcMain.handle('browser:test', (_e, { url, profileFolder } = {}) => {
-    const targetUrl = url || 'https://myaccount.google.com/';
-    const chromeExe = findChromeExecutable();
-    if (!chromeExe) {
-      shell.openExternal(targetUrl).catch(() => { });
-      return { ok: true, fallback: true };
-    }
-    const folder = profileFolder || settings.get('browser', {})?.chromeProfile || 'Default';
-    try {
-      const { spawn } = require('child_process');
-      const proc = spawn(chromeExe, [`--profile-directory=${folder}`, targetUrl], { detached: true, stdio: 'ignore' });
-      proc.unref();
-      return { ok: true, profile: folder };
-    } catch (err) {
-      shell.openExternal(targetUrl).catch(() => { });
-      return { ok: false, error: err.message };
-    }
+  registerBrowserIpc({
+    ipcMain,
+    findChromeExecutable,
+    getChromeProfiles,
+    settings,
+    defaults: DEFAULTS,
+    shell,
+    spawn: require('child_process').spawn,
   });
 
   ipcMain.handle('widgets:visible', (_e, { id, visible }) => {
