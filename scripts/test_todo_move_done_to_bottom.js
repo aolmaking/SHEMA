@@ -25,7 +25,7 @@ console.log('✅ settings.html switch button, label, and hint verified.');
 
 // 3. Verify settings.js Translations and Wiring
 console.log('\n--- 3. Testing settings.js Strings & Wiring ---');
-const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8');
+const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(path.join(__dirname, '../windows/js/settings.js')), 'settings-i18n.js'), 'utf8');
 assert(settingsJs.includes("'s.todoMoveDoneToBottom':"), 'settings.js must have Arabic translation');
 assert(settingsJs.includes("'s.todoMoveDoneToBottomHint':"), 'settings.js must have Arabic hint translation');
 assert(settingsJs.includes("switchEl('#todoMoveDoneToBottom'"), 'settings.js buildTodo must wire switchEl for #todoMoveDoneToBottom');

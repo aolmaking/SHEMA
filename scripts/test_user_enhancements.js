@@ -116,8 +116,8 @@ const emailViewJs = fs.readFileSync(path.join(__dirname, '../windows/js/email-vi
 const emailViewCss = fs.readFileSync(path.join(__dirname, '../windows/css/email-view.css'), 'utf8');
 
 assert(emailJs.includes("openEmailView({ mode: 'compose' })"), 'email.js #composeBtn must open dedicated email window directly');
-assert(emailJs.includes("confirm(t('email.confirmDelete'))"), 'email.js must prompt before deleting email');
-assert(emailViewJs.includes("confirm(t('emailView.confirmDelete'))"), 'email-view.js must prompt before deleting email');
+assert(emailJs.includes("confirmDelete({ title: t('email.confirmDelete') })"), 'email.js must prompt before deleting email');
+assert(emailViewJs.includes("confirmDelete({ title: t('emailView.confirmDelete') })"), 'email-view.js must prompt before deleting email');
 assert(emailViewHtml.includes('id="replyBtn"'), 'email-view.html must have #replyBtn');
 assert(emailViewHtml.includes('id="forwardBtn"'), 'email-view.html must have #forwardBtn');
 assert(emailViewHtml.includes('id="composeView"'), 'email-view.html must have #composeView');

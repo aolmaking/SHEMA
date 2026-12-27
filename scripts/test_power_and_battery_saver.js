@@ -135,7 +135,7 @@ console.log('✅ Settings HTML markup in Setup pane, Per-Widget Scope & CSS Matr
 
 // 10. Settings JavaScript Logic, Per-Widget Scoping & i18n
 console.log('[10/10] Testing Settings JS Logic, Per-Widget Controls & i18n Translations...');
-const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8');
+const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(path.join(__dirname, '../windows/js/settings.js')), 'settings-i18n.js'), 'utf8');
 assert(settingsJs.includes('function buildEcoControls()'), 'settings.js must define buildEcoControls');
 assert(settingsJs.includes('function updateEcoLiveBadge('), 'settings.js must define updateEcoLiveBadge');
 assert(settingsJs.includes('function getEffectiveWidgetEco('), 'settings.js must define getEffectiveWidgetEco');

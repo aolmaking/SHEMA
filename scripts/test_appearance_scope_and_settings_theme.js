@@ -15,7 +15,7 @@ const shellJsPath = path.join(__dirname, '..', 'windows', 'js', 'shell.js');
 
 const settingsHtml = fs.readFileSync(settingsHtmlPath, 'utf8');
 const settingsCss = fs.readFileSync(settingsCssPath, 'utf8');
-const settingsJs = fs.readFileSync(settingsJsPath, 'utf8');
+const settingsJs = fs.readFileSync(settingsJsPath, 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(settingsJsPath), 'settings-i18n.js'), 'utf8');
 const shellJs = fs.readFileSync(shellJsPath, 'utf8');
 
 // --- 1. HTML Verification ---

@@ -16,7 +16,7 @@ const habitsHtml = fs.readFileSync(path.join(ROOT, 'windows', 'habits.html'), 'u
 const habitsJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'habits.js'), 'utf8');
 const habitsCss = fs.readFileSync(path.join(ROOT, 'windows', 'css', 'habits.css'), 'utf8');
 const settingsHtml = fs.readFileSync(path.join(ROOT, 'windows', 'settings.html'), 'utf8');
-const settingsJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'settings.js'), 'utf8');
+const settingsJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'settings.js'), 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(path.join(ROOT, 'windows', 'js', 'settings.js')), 'settings-i18n.js'), 'utf8');
 
 assert(habitsHtml.includes('id="habitsViewControlBtn"'), 'Must have #habitsViewControlBtn header button');
 assert(habitsHtml.includes('id="habitsViewPopover"'), 'Must have #habitsViewPopover floating popover');

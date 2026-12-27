@@ -94,7 +94,7 @@ assert(settingsHtml.includes('id="clockTimerDefaultSec"'), 'settings.html must h
 assert(settingsHtml.includes('id="clockDesktopNotify"'), 'settings.html must have clockDesktopNotify setting');
 
 const settingsJsPath = path.join(__dirname, '../windows/js/settings.js');
-const settingsJs = fs.readFileSync(settingsJsPath, 'utf8');
+const settingsJs = fs.readFileSync(settingsJsPath, 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(settingsJsPath), 'settings-i18n.js'), 'utf8');
 assert(settingsJs.includes('switchEl(\'#clockUltraTransparent\','), 'settings.js must bind clockUltraTransparent switch');
 assert(settingsJs.includes('\'s.clockPureTransparent\':'), 'settings.js must have localization for clockPureTransparent');
 assert(settingsJs.includes('scopeClockPureTransparent'), 'settings.js must handle clock-specific pure transparency in Appearance');

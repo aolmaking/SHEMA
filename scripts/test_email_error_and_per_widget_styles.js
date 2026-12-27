@@ -33,7 +33,7 @@ assert.ok(settingsHtml.includes('id="wStyleBorderGlow"'), 'settings.html must ha
 console.log('✅ Per-widget HTML custom controls (Theme, Accent, Scale, Radius, Surface, Glow) verified.');
 
 // 4. Verify settings.js handles new per-widget styles
-const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8');
+const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(path.join(__dirname, '../windows/js/settings.js')), 'settings-i18n.js'), 'utf8');
 assert.ok(settingsJs.includes("'theme'"), 'settings.js must save theme override');
 assert.ok(settingsJs.includes("'accent'"), 'settings.js must save accent override');
 assert.ok(settingsJs.includes("'fontScale'"), 'settings.js must save fontScale override');

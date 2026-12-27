@@ -48,7 +48,7 @@ console.log('✅ HTML & CSS markup verified 100%.');
 // 3. JavaScript Wiring Verifications
 console.log('\n--- 3. Testing JS Logic in habits.js, settings.js, habits-dashboard.js ---');
 const habitsJs = fs.readFileSync(path.join(__dirname, '../windows/js/habits.js'), 'utf8');
-const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8');
+const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(path.join(__dirname, '../windows/js/settings.js')), 'settings-i18n.js'), 'utf8');
 const dashJs = fs.readFileSync(path.join(__dirname, '../windows/js/habits-dashboard.js'), 'utf8');
 
 assert(habitsJs.includes('showQuickJournal'), 'habits.js must handle showQuickJournal setting');

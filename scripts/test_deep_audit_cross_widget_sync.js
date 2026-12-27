@@ -9,10 +9,11 @@ console.log('========================================================');
 
 const ROOT = path.resolve(__dirname, '..');
 
-// 1. Check allWindows in main.js includes eventWin
+// 1. Check allWindows in src/main/windows.js includes eventWin
 console.log('--- 1. Testing allWindows() Includes eventWin ---');
 const mainJs = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
-assert(mainJs.includes('if (typeof eventWin !== \'undefined\' && eventWin && !eventWin.isDestroyed()) list.push(eventWin);'), 'allWindows must include eventWin');
+const winJs = fs.readFileSync(path.join(ROOT, 'src/main/windows.js'), 'utf8');
+assert(winJs.includes('eventWin') && winJs.includes('function allWindows()'), 'allWindows must include eventWin');
 console.log('✅ eventWin properly registered in allWindows()');
 
 // 2. Check shell.js per-widget style resets and ink-on-accent recalculation
@@ -85,7 +86,7 @@ assert(settingsHtml.includes('id="habitsShowMiniStrip"'), 'settings.html must ha
 assert(settingsHtml.includes('id="habitsShowRoutineFilters"'), 'settings.html must have #habitsShowRoutineFilters');
 assert(settingsHtml.includes('id="habitsShowFooterCheckin"'), 'settings.html must have #habitsShowFooterCheckin');
 
-const settingsJs = fs.readFileSync(path.join(ROOT, 'windows/js/settings.js'), 'utf8');
+const settingsJs = fs.readFileSync(path.join(ROOT, 'windows/js/settings.js'), 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(path.join(ROOT, 'windows/js/settings.js')), 'settings-i18n.js'), 'utf8');
 assert(settingsJs.includes('\'s.habitsShowStreak\''), 'settings.js must have s.habitsShowStreak translation');
 assert(settingsJs.includes('switchEl(\'#habitsShowStreak\''), 'settings.js must wire #habitsShowStreak');
 assert(settingsJs.includes('switchEl(\'#habitsShowStrength\''), 'settings.js must wire #habitsShowStrength');

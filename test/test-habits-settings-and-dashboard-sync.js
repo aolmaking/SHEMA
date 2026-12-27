@@ -50,7 +50,8 @@ console.log('✅ Habits core sleep & mood signatures verified.');
 
 // 2. Verify main.js invariants for IPC and argument forwarding
 console.log('\n[2/6] Verifying main.js invariants...');
-const mainSrc = fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8');
+const mainSrc = fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8')
+  + '\n' + fs.readFileSync(path.join(__dirname, '../src/main/windows.js'), 'utf8');
 
 assert(mainSrc.includes("habitsDashboardWin.webContents.once('did-finish-load'"), 'main.js must forward opts to habits dashboard window on first open');
 assert(mainSrc.includes("payload.sleepData || {"), 'main.js habits:save-sleep must handle both flat and nested payloads');

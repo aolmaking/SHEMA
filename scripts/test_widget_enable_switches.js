@@ -13,7 +13,7 @@ console.log('TESTING WIDGET ENABLE/DISABLE SWITCHES PARITY & WIRING');
 console.log('========================================================\n');
 
 const settingsHtml = fs.readFileSync(path.join(__dirname, '../windows/settings.html'), 'utf8');
-const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8');
+const settingsJs = fs.readFileSync(path.join(__dirname, '../windows/js/settings.js'), 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(path.join(__dirname, '../windows/js/settings.js')), 'settings-i18n.js'), 'utf8');
 const settingsCss = fs.readFileSync(path.join(__dirname, '../windows/css/settings.css'), 'utf8');
 
 const EXPECTED_WIDGETS = [

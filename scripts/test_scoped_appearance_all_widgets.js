@@ -9,7 +9,7 @@ console.log('TESTING SCOPED APPEARANCE RESOLUTION ACROSS ALL WIDGETS & WINDOWS')
 console.log('================================================================\n');
 
 const settingsHtml = fs.readFileSync(path.join(__dirname, '..', 'windows', 'settings.html'), 'utf8');
-const settingsJs = fs.readFileSync(path.join(__dirname, '..', 'windows', 'js', 'settings.js'), 'utf8');
+const settingsJs = fs.readFileSync(path.join(__dirname, '..', 'windows', 'js', 'settings.js'), 'utf8') + '\n' + fs.readFileSync(path.join(path.dirname(path.join(__dirname, '..', 'windows', 'js', 'settings.js')), 'settings-i18n.js'), 'utf8');
 const shellJs = fs.readFileSync(path.join(__dirname, '..', 'windows', 'js', 'shell.js'), 'utf8');
 const habitsJs = fs.readFileSync(path.join(__dirname, '..', 'windows', 'js', 'habits.js'), 'utf8');
 const habitsDashJs = fs.readFileSync(path.join(__dirname, '..', 'windows', 'js', 'habits-dashboard.js'), 'utf8');

@@ -31,8 +31,9 @@ assert.ok(clockCase[0].includes('hmEl.textContent'), 'peek.js clock must update 
 const settingsSrc = fs.readFileSync(path.join(root, 'windows/js/settings.js'), 'utf8');
 assert.ok(settingsSrc.includes('isOpenWaTabVisible'), 'settings.js must poll OpenWA only when its tab is visible');
 
-// 5. habits-dashboard.js spores check document.hidden
-const hdSrc = fs.readFileSync(path.join(root, 'windows/js/habits-dashboard.js'), 'utf8');
+// 5. atlas-dashboard.js (extracted from habits-dashboard.js in P6.3) spores check document.hidden
+const hdSrc = fs.readFileSync(path.join(root, 'windows/js/habits-dashboard.js'), 'utf8')
+  + '\n' + fs.readFileSync(path.join(root, 'windows/js/atlas-dashboard.js'), 'utf8');
 assert.ok(/function renderSpores\(\) \{\s*if \(document\.hidden/.test(hdSrc), 'renderSpores must stop on document.hidden');
 
 // 6. photo.js caches panRect on mousedown and uses it in mousemove
