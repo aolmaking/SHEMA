@@ -76,7 +76,7 @@ const PART_LABELS = {
 function hijriDate(date) {
   try {
     const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
-      day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC',
+      day: 'numeric', month: 'numeric', year: 'numeric',
     });
     const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));
     const month = Number(parts.month);

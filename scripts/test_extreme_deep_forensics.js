@@ -63,11 +63,12 @@ assert.strictEqual(subRes.ok, true, 'Sub-items save must succeed');
 assert.strictEqual(subRes.status, 'partial', 'One done of two should be partial');
 console.log('✅ saveHabitSubItems succeeded with status: partial');
 
-// Test boss attack with damage and source
+// M5 (Decision D3): boss/HP system removed; attackBoss is a safe no-op.
 const atkRes = habitsMgr.attackBoss(35, 'ضربة سيف العدالة');
-assert.strictEqual(atkRes.damage, 35, 'Damage must match');
-assert.strictEqual(atkRes.remainingHp, 65, 'Remaining HP should be 65');
-console.log('✅ attackBoss succeeded with remainingHp: 65');
+assert.strictEqual(atkRes.removed, true, 'Boss attack must report removed: true');
+assert.strictEqual(atkRes.boss, null, 'Boss must be null');
+assert.strictEqual(atkRes.remainingHp, null, 'Remaining HP must be null');
+console.log('✅ attackBoss safely disabled (M5 / D3)');
 
 // Test preload argument adapter simulation
 const fakeIpcRenderer = {
@@ -107,10 +108,10 @@ async function testIpcBridge() {
   assert.strictEqual(bridgeSave2.ok, true, 'Object invocation must succeed');
 
   const bridgeAtk1 = await fakeIpcRenderer.invoke('habits:attack-boss', 20, 'سهم مباغت');
-  assert.strictEqual(bridgeAtk1.remainingHp, 45, 'Attack boss with positional args should reduce HP to 45');
+  assert.strictEqual(bridgeAtk1.removed, true, 'Attack boss positional IPC returns removed: true');
 
   const bridgeAtk2 = await fakeIpcRenderer.invoke('habits:attack-boss', { damage: 15, source: 'هجمة مرتدة' });
-  assert.strictEqual(bridgeAtk2.remainingHp, 30, 'Attack boss with object arg should reduce HP to 30');
+  assert.strictEqual(bridgeAtk2.removed, true, 'Attack boss object IPC returns removed: true');
 
   console.log('✅ IPC Bridge dual-signature adaptation tested and verified 100%');
 }

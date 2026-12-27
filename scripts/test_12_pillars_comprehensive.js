@@ -243,17 +243,12 @@ async function runTests() {
     assert(gAfterCast.mana < 50, 'Mana must be deducted after skill cast');
     console.log(`✅ Pillar 9 Verified: Valorous Strike cast successfully, deducted MP (remaining: ${gAfterCast.mana}/${gAfterCast.maxMana}).`);
 
-    // Pillar 10: Habitica - Weekly Boss Battle Engine
-    console.log('\n[Pillar 10] Testing Weekly Boss Battle Engine...');
-    const currentBoss = mgr.getBoss();
-    assert(currentBoss && currentBoss.id && currentBoss.maxHp, 'Weekly boss must be initialized with ID and HP');
-    const initialHp = currentBoss.hp;
-
+    // Pillar 10: Boss/HP System Removed (M5 / Decision D3)
+    console.log('\n[Pillar 10] Verifying Boss/HP system removed (M5 / D3)...');
+    assert.strictEqual(mgr.getBoss(), null, 'Boss system must be removed (getBoss() === null)');
     const attackRes = mgr.attackBoss(40, 'Direct Hero Attack');
-    assert(attackRes.boss, 'Boss attack must succeed');
-    assert.strictEqual(attackRes.boss.hp, initialHp - 40, `Boss HP must decrease by 40 (${attackRes.boss.hp} === ${initialHp - 40})`);
-    assert(attackRes.boss.combatLog.length > 0, 'Combat log must record attack');
-    console.log(`✅ Pillar 10 Verified: Boss attacked successfully, HP reduced from ${initialHp} to ${attackRes.boss.hp}, combat logged.`);
+    assert.strictEqual(attackRes.removed, true, 'attackBoss must be a safe no-op returning removed: true');
+    console.log('✅ Pillar 10 Verified: Boss/HP system cleanly removed without affecting habit data.');
 
     // Pillar 11: WhatsApp Executive Daily/Weekly Summary Infographic Dispatcher
     console.log('\n[Pillar 11] Testing WhatsApp Executive Infographic Generator...');
@@ -316,8 +311,6 @@ async function runTests() {
     };
     intMgr.saveHabit(workoutHabit);
 
-    const bossBefore = intMgr.getBoss();
-    const hpBefore = bossBefore.hp;
     const strBefore = intMgr.getGamification().stats.str;
     const manaBefore = intMgr.getGamification().mana;
 
@@ -329,8 +322,8 @@ async function runTests() {
 
     assert(gamAfter.stats.str > strBefore, 'STR attribute must increase on health/str habit completion');
     assert(gamAfter.mana > manaBefore, 'Mana must regenerate on habit completion');
-    assert(bossAfter.hp < hpBefore, 'Boss must automatically receive combat damage on habit completion');
-    console.log(`✅ Integration 1 Passed: Habit done -> STR (+${(gamAfter.stats.str - strBefore).toFixed(1)}) -> Mana (+${gamAfter.mana - manaBefore}) -> Boss Damaged (-${hpBefore - bossAfter.hp} HP).`);
+    assert.strictEqual(bossAfter, null, 'Boss must remain removed (null) on habit completion');
+    console.log(`✅ Integration 1 Passed: Habit done -> STR (+${(gamAfter.stats.str - strBefore).toFixed(1)}) -> Mana (+${gamAfter.mana - manaBefore}), no boss damage.`);
 
     console.log('\n[Integration 2] Sub-items Stacking -> Habit Status Resolution -> Gamification XP...');
     const studyHabit = {
@@ -367,20 +360,14 @@ async function runTests() {
     assert(gamAfterSub.level > gamBeforeSub.level || gamAfterSub.xp > gamBeforeSub.xp, 'XP or Level must increase upon 100% completion of sub-items');
     console.log(`✅ Integration 2 Passed: Micro-steps auto-resolved habit status to done and awarded gamification progress (Lv.${gamAfterSub.level}, XP: ${gamAfterSub.xp}).`);
 
-    console.log('\n[Integration 3] Boss Victory -> Bounty Coins & XP -> Boss Rotation...');
-    const curGInt = intMgr.store.get('gamification') || {};
-    curGInt.boss.hp = 10;
-    intMgr.store.set('gamification', curGInt);
-
+    console.log('\n[Integration 3] Verifying M5/D3 Boss removal keeps coins/XP intact...');
     const bountyCoinsBefore = intMgr.getGamification().coins;
     const bountyXpBefore = intMgr.getGamification().xp;
-
     const killAttack = intMgr.attackBoss(20, 'Final Fatal Blow');
-    assert(killAttack.defeated, 'Boss must be marked as defeated');
-    const gamAfterDefeat = intMgr.getGamification();
-    assert(gamAfterDefeat.coins > bountyCoinsBefore, 'Bounty coins must be awarded on boss defeat');
-    assert(gamAfterDefeat.xp > bountyXpBefore, 'Bounty XP must be awarded on boss defeat');
-    console.log(`✅ Integration 3 Passed: Boss defeated! Awarded bounty +${gamAfterDefeat.coins - bountyCoinsBefore} coins & +${gamAfterDefeat.xp - bountyXpBefore} XP.`);
+    assert.strictEqual(killAttack.removed, true, 'attackBoss must return removed: true');
+    assert.strictEqual(intMgr.getGamification().coins, bountyCoinsBefore, 'coins untouched');
+    assert.strictEqual(intMgr.getGamification().xp, bountyXpBefore, 'XP untouched');
+    console.log('✅ Integration 3 Passed: M5/D3 boss removal leaves coins & XP intact.');
 
     console.log('\n🌟 ALL INTEGRATION TESTS PASSED (100%)!\n');
 
@@ -498,17 +485,8 @@ async function runTests() {
     const levelAfter = e2eMgr.getGamification().level;
     assert(levelAfter > levelBefore, `Hero must level up after 1500 XP (${levelAfter} > ${levelBefore})`);
 
-    // Weekly Boss Rotation Test: defeat current boss, verify replacement is next in roster
-    const firstBossName = e2eMgr.getBoss().name;
-    const gBossKill = e2eMgr.store.get('gamification') || {};
-    gBossKill.boss.hp = 5;
-    e2eMgr.store.set('gamification', gBossKill);
-
-    const finalHit = e2eMgr.attackBoss(50, 'Finishing Ultimate Move');
-    assert(finalHit.defeated, 'Boss must be defeated');
-    assert(e2eMgr.getBoss().name !== firstBossName, 'Next boss from BOSS_ROSTER must be rotated in');
-
-    console.log(`✅ Tier 2 E2E Complete: Hero progressed to Lv.${levelAfter}, all 7 classes verified, Boss defeated and rotated to ${e2eMgr.getBoss().name}.`);
+    assert.strictEqual(e2eMgr.getBoss(), null, 'Boss must remain null per M5/D3');
+    console.log(`✅ Tier 2 E2E Complete: Hero progressed to Lv.${levelAfter}, all 7 classes verified, boss system removed per M5/D3.`);
 
     // -------------------------------------------------------------
     // Tier 3: Habit Stacking & Live Stopwatch Duration Engine E2E

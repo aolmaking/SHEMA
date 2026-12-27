@@ -44,12 +44,31 @@ strings({
   },
 });
 
+const DROPPED_IMG_STORAGE_KEY = 'shema.photo.droppedVirtualImage';
+const MAX_DROPPED_IMG_CHARS = 4 * 1024 * 1024;
 let currentConfig = {};
 let folderPhotos = [];
 let folderIndex = 0;
 let currentFolderPath = '';
 let lastPhotoPath = '';
-let droppedVirtualImage = null;
+let droppedVirtualImage = (() => {
+  try {
+    const raw = localStorage.getItem(DROPPED_IMG_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed.src === 'string' && parsed.src.startsWith('data:image/') ? parsed : null;
+  } catch {
+    return null;
+  }
+})();
+function persistDroppedImage(img) {
+  try {
+    if (!img) localStorage.removeItem(DROPPED_IMG_STORAGE_KEY);
+    else if (typeof img.src === 'string' && img.src.length <= MAX_DROPPED_IMG_CHARS) {
+      localStorage.setItem(DROPPED_IMG_STORAGE_KEY, JSON.stringify({ src: img.src, name: String(img.name || '') }));
+    }
+  } catch { /* quota exceeded — keep in-memory fallback */ }
+}
 let slideshowTimer = null;
 
 function stopSlideshow() {
@@ -207,6 +226,7 @@ async function handleDrop(e) {
   const filePath = window.widgets?.getPathForFile ? window.widgets.getPathForFile(file) : (file.path || '');
   if (filePath) {
     droppedVirtualImage = null;
+    persistDroppedImage(null);
     stopSlideshow();
     currentFolderPath = '';
     lastPhotoPath = filePath;
@@ -223,6 +243,7 @@ async function handleDrop(e) {
     const reader = new FileReader();
     reader.onload = (evt) => {
       droppedVirtualImage = { src: evt.target.result, name: file.name || '' };
+      persistDroppedImage(droppedVirtualImage);
       showImage(droppedVirtualImage.src, droppedVirtualImage.name);
     };
     reader.readAsDataURL(file);
@@ -244,7 +265,10 @@ async function syncState(settings) {
     showImage(droppedVirtualImage.src, droppedVirtualImage.name);
     return;
   }
-  if (sourceChanged) droppedVirtualImage = null;
+  if (sourceChanged) {
+    droppedVirtualImage = null;
+    persistDroppedImage(null);
+  }
 
   if (photoConf.mode === 'folder' && photoConf.folder) {
     const res = await window.widgets.photo.listFolder(photoConf.folder);

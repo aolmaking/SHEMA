@@ -628,7 +628,7 @@ class ClassroomEngine {
             // Check submission
             const submission = await this.getSubmission(course.id, work.id);
             const state = submission?.state || 'NEW';
-            const isTurnedIn = state === 'TURNED_IN' || state === 'RETURNED' || submission?.assignedGrade !== undefined || submission?.draftGrade !== undefined;
+            const isTurnedIn = state === 'TURNED_IN' || state === 'RETURNED' || submission?.assignedGrade != null || submission?.draftGrade != null;
             const existingIdx = items.findIndex((t) => t.id === taskId || (t.classroom?.courseId === course.id && t.classroom?.courseWorkId === work.id));
 
             // If dueTime was 23:59 (Classroom's default end-of-day), preserve work.dueDate as localDate

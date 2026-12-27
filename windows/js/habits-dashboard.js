@@ -913,12 +913,13 @@
       tdTitle.style.cursor = 'pointer';
       tdTitle.title = lang() === 'en' ? 'Click to view habit strength & analytics' : 'اضغط لعرض قوة العادة وتحليلاتها وتاريخها الكامل';
       const habitName = lang() === 'en' && h.titleEn ? h.titleEn : h.title;
+      const safeHabitColor = /^#[0-9a-f]{3,8}$/i.test(String(h.color || '')) ? h.color : '#3b82f6';
       tdTitle.innerHTML = `
         <div class="weekly-habit-title-box">
-          <div class="dash-h-icon-box" style="--h-color: ${h.color || '#3b82f6'};">${getHabitIconSvg(h.icon, habitName, h.color)}</div>
+          <div class="dash-h-icon-box" style="--h-color: ${safeHabitColor};">${getHabitIconSvg(h.icon, habitName, safeHabitColor)}</div>
           <div>
-            <div class="h-name">${habitName}</div>
-            <div class="h-sub">${h.routine || 'anytime'}</div>
+            <div class="h-name">${window.UI.esc(habitName || '')}</div>
+            <div class="h-sub">${window.UI.esc(h.routine || 'anytime')}</div>
           </div>
         </div>
       `;
@@ -1016,7 +1017,8 @@
       const title = document.createElement('div');
       title.className = 'compact-habit-title';
       const hName = lang() === 'en' && h.titleEn ? h.titleEn : h.title;
-      title.innerHTML = `<span class="compact-habit-icon" style="color: ${h.color || 'var(--dash-accent)'}; display: inline-flex; vertical-align: middle;">${getHabitIconSvg(h.icon, hName, h.color)}</span> <span>${hName}</span>`;
+      const safeCompactColor = /^#[0-9a-f]{3,8}$/i.test(String(h.color || '')) ? h.color : 'var(--dash-accent)';
+      title.innerHTML = `<span class="compact-habit-icon" style="color: ${safeCompactColor}; display: inline-flex; vertical-align: middle;">${getHabitIconSvg(h.icon, hName, safeCompactColor)}</span> <span>${window.UI.esc(hName || '')}</span>`;
       title.onclick = () => openHabitDetailModal(h.id);
       row.appendChild(title);
 
@@ -4215,13 +4217,10 @@
       };
     }
 
-    // Weekly Boss Battle Arena (Habitica Style)
-    let boss = g.boss;
-    try {
-      if (!boss && window.widgets?.habits?.getBoss) {
-        boss = await window.widgets.habits.getBoss();
-      }
-    } catch { }
+    // M5 (Decision D3): Boss/HP Battle Arena removed — hide card if present in DOM
+    const bossArena = $('#bossBattleCard') || $('#bossName')?.closest?.('.dash-card, .gami-card, section, div.boss-card');
+    if (bossArena) bossArena.hidden = true;
+    const boss = null;
     if (boss) {
       if ($('#bossName')) $('#bossName').textContent = isEn ? (boss.nameEn || boss.nameAr) : boss.nameAr;
       if ($('#bossAvatarIcon')) $('#bossAvatarIcon').textContent = boss.icon || '🐲';

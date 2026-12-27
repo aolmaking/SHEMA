@@ -525,12 +525,13 @@ class HabitsManager extends EventEmitter {
       coins: g.coins || 0,
       vitality: g.vitality !== undefined ? g.vitality : 100,
       heroClass,
-      hp: typeof g.hp === 'number' ? g.hp : 100,
-      maxHp: 100,
+      hp: null,
+      maxHp: null,
       mana: typeof g.mana === 'number' ? g.mana : 50,
       maxMana,
       stats,
-      boss: this.getBoss(),
+      boss: null,
+      bossSystemRemoved: true,
       activeSkill: HERO_SKILLS[heroClass] || HERO_SKILLS.warrior,
       availableSkills: Object.values(HERO_SKILLS),
       streakShields: g.streakShields || 0,
@@ -542,91 +543,24 @@ class HabitsManager extends EventEmitter {
     };
   }
 
+  // M5 (Decision D3): Boss/HP combat system removed — Living Atlas only.
+  // Existing habit/gamification data on disk is preserved untouched.
   getBoss() {
-    this._ensureDefaults();
-    const g = this.store.get('gamification') || {};
-    return g.boss || {
-      id: 'boss-sloth',
-      name: 'تنين الخمول والتسويف',
-      nameEn: 'Dragon of Sloth',
-      hp: 300,
-      maxHp: 300,
-      icon: '🐲',
-      defeated: false,
-      bountyCoins: 100,
-      bountyXp: 200,
-      combatLog: [],
-    };
+    return null;
   }
 
-  attackBoss(damage, source = 'habit') {
-    this._ensureDefaults();
-    const g = { ...(this.store.get('gamification') || {}) };
-    let boss = g.boss ? { ...g.boss } : {
-      id: 'boss-sloth',
-      name: 'تنين الخمول والتسويف',
-      nameEn: 'Dragon of Sloth',
-      hp: 300,
-      maxHp: 300,
-      icon: '🐲',
-      defeated: false,
-      bountyCoins: 100,
-      bountyXp: 200,
-      combatLog: [],
-    };
-
-    const cleanDmg = Math.max(1, Math.round(Number(damage) || 10));
-    let newHp = Math.max(0, (boss.hp || boss.maxHp || 300) - cleanDmg);
-    let defeated = false;
-    let bountyAwarded = null;
-
-    boss.combatLog = Array.isArray(boss.combatLog) ? [...boss.combatLog] : [];
-    const timestamp = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-
-    if (newHp <= 0 && !boss.defeated) {
-      defeated = true;
-      boss.defeated = true;
-      newHp = 0;
-      const coinsEarned = boss.bountyCoins || 100;
-      const xpEarned = boss.bountyXp || 200;
-      g.coins = (g.coins || 0) + coinsEarned;
-      g.xp = (g.xp || 0) + xpEarned;
-      bountyAwarded = { coins: coinsEarned, xp: xpEarned };
-
-      boss.combatLog.unshift({
-        time: timestamp,
-        text: `⚔️ تم توجيه ضربة بـ ${cleanDmg} ضرر! 💥 تم القضاء على ${boss.name}! وحصلت على ${coinsEarned}🪙 و ${xpEarned} XP!`,
-        textEn: `⚔️ Dealt ${cleanDmg} dmg! 💥 ${boss.nameEn} Defeated! Earned +${coinsEarned}🪙 & +${xpEarned} XP!`,
-        source,
-        defeated: true,
-      });
-
-      const roster = BOSS_ROSTER;
-      const curIdx = roster.findIndex(b => b.id === boss.id);
-      const nextBoss = roster[(curIdx + 1) % roster.length];
-      boss = {
-        ...nextBoss,
-        hp: nextBoss.maxHp,
-        defeated: false,
-        combatLog: boss.combatLog.slice(0, 20),
-      };
-    } else {
-      boss.hp = newHp;
-      boss.combatLog.unshift({
-        time: timestamp,
-        text: `⚔️ توجيه ${cleanDmg} ضرر للزعيم (${source}) - متبقي ${newHp}/${boss.maxHp} HP`,
-        textEn: `⚔️ Dealt ${cleanDmg} dmg (${source}) - ${newHp}/${boss.maxHp} HP remaining`,
-        source,
-        defeated: false,
-      });
-      boss.combatLog = boss.combatLog.slice(0, 20);
-    }
-
-    g.boss = boss;
-    this.store.set('gamification', g);
+  attackBoss(_damage, _source = 'habit') {
     const updated = this.getGamification();
-    this.emit('gamification-updated', updated);
-    return { boss, cleanDmg, damage: cleanDmg, remainingHp: boss.hp, defeated, bountyAwarded, updated };
+    return {
+      boss: null,
+      cleanDmg: 0,
+      damage: 0,
+      remainingHp: null,
+      defeated: false,
+      bountyAwarded: null,
+      removed: true,
+      updated,
+    };
   }
 
   castSkill(skillId) {
@@ -814,22 +748,10 @@ class HabitsManager extends EventEmitter {
     return { success: true, quest, updated, xpRes };
   }
 
-  modifyHp(delta) {
-    this._ensureDefaults();
-    const g = { ...(this.store.get('gamification') || {}) };
-    let curHp = typeof g.hp === 'number' ? g.hp : 100;
-    curHp = Math.min(100, Math.max(0, curHp + delta));
-    let fainted = false;
-    if (curHp <= 0) {
-      fainted = true;
-      curHp = 50;
-      g.coins = Math.max(0, (g.coins || 0) - 20);
-    }
-    g.hp = curHp;
-    this.store.set('gamification', g);
+  // M5 (Decision D3): HP penalty/faint system removed — never deducts coins or HP.
+  modifyHp(_delta) {
     const updated = this.getGamification();
-    this.emit('gamification-updated', updated);
-    return { hp: curHp, fainted, updated };
+    return { hp: null, fainted: false, removed: true, updated };
   }
 
   _xpForNextLevel(level) {
@@ -1251,7 +1173,7 @@ class HabitsManager extends EventEmitter {
 
         // Attribute Affinity progression (Habitica 4 Core Stats)
         const g = { ...(this.store.get('gamification') || {}) };
-        g.stats = g.stats || { str: 10, int: 10, con: 10, per: 10 };
+        g.stats = { ...(g.stats || { str: 10, int: 10, con: 10, per: 10 }) };
         const cat = habit.category || 'general';
         let statKey = habit.attributeAffinity || 'per';
         if (!habit.attributeAffinity) {
@@ -1259,28 +1181,38 @@ class HabitsManager extends EventEmitter {
           else if (cat === 'learning') statKey = 'int';
           else if (cat === 'routine' || cat === 'mind') statKey = 'con';
         }
-        g.stats[statKey] = Number(((g.stats[statKey] || 10) + 0.2).toFixed(1));
+        const statGain = 0.2;
+        g.stats[statKey] = Number(((g.stats[statKey] || 10) + statGain).toFixed(1));
 
         // Mana Recovery (+5 to +10 MP scaled by INT)
+        const prevMana = g.mana !== undefined ? g.mana : 50;
         const maxMana = 50 + ((g.stats.int || 10) * 2);
         const manaGain = 5 + Math.round((g.stats.int || 10) * 0.2);
-        g.mana = Math.min(maxMana, (g.mana !== undefined ? g.mana : 50) + manaGain);
+        g.mana = Math.min(maxMana, prevMana + manaGain);
+        const actualManaGain = g.mana - prevMana;
         this.store.set('gamification', g);
 
-        // Weekly Boss Battle Engine attack
-        let bossDmg = 15 + Math.round((g.stats.str || 10) * 0.5);
-        if (habit.difficulty === 'hard') bossDmg += 10;
-        else if (habit.difficulty === 'medium') bossDmg += 5;
-        const atkRes = this.attackBoss(bossDmg, habit.title);
-        gamificationDelta.bossDamage = bossDmg;
-        gamificationDelta.bossDefeated = atkRes.defeated;
-        gamificationDelta.manaGain = manaGain;
+        awardedLedger.statKey = statKey;
+        awardedLedger.statGain = statGain;
+        awardedLedger.manaGain = actualManaGain;
+        gamificationDelta.manaGain = actualManaGain;
       } else if (prevStatus === 'done' && status !== 'done') {
-        // Exact undo ledger: reverse the exact XP/coins awarded when this entry was completed
+        // Exact undo ledger: reverse XP, coins, stats, and mana awarded when completed
         const ledger = prevEntry && prevEntry.awarded ? prevEntry.awarded : null;
         const undoXp = ledger ? Number(ledger.xp) || 0 : baseXp;
         const undoCoins = ledger ? (Number(ledger.coins) || 0) + (Number(ledger.levelUpBonusCoins) || 0) : baseCoins;
         const res = this.addXp(-undoXp, -undoCoins);
+        if (ledger && (ledger.statKey || ledger.manaGain)) {
+          const g = { ...(this.store.get('gamification') || {}) };
+          if (ledger.statKey && g.stats) {
+            g.stats = { ...g.stats };
+            g.stats[ledger.statKey] = Number(Math.max(0, (g.stats[ledger.statKey] || 10) - (Number(ledger.statGain) || 0)).toFixed(1));
+          }
+          if (ledger.manaGain) {
+            g.mana = Math.max(0, (g.mana !== undefined ? g.mana : 50) - Number(ledger.manaGain));
+          }
+          this.store.set('gamification', g);
+        }
         gamificationDelta = {
           xpEarned: -undoXp,
           coinsEarned: -undoCoins,
@@ -1584,7 +1516,7 @@ class HabitsManager extends EventEmitter {
    */
   calculateDailyWellnessIndex(dateStr) {
     const log = this.getLog(dateStr);
-    const dateObj = new Date(dateStr);
+    const dateObj = parseLocalDate(dateStr);
     const habits = this.getHabits(false);
 
     let scheduledCount = 0;
@@ -2118,7 +2050,7 @@ class HabitsManager extends EventEmitter {
 
     for (const dateStr of dateEntries) {
       const log = logs[dateStr];
-      const d = new Date(dateStr);
+      const d = parseLocalDate(dateStr);
       const wd = d.getDay();
 
       let scheduled = 0;
@@ -2451,7 +2383,7 @@ class HabitsManager extends EventEmitter {
 
       for (const dateStr of past7Dates) {
         const dLog = logs[dateStr] || { habits: {} };
-        const dObj = new Date(dateStr);
+        const dObj = parseLocalDate(dateStr);
         for (const h of habits) {
           if (!this.isHabitScheduledForDate(h, dObj)) continue;
           const hl = dLog.habits && dLog.habits[h.id];

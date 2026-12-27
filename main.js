@@ -320,7 +320,7 @@ const DEFAULTS = {
   browser: {
     mode: 'chrome_profile', // 'chrome_profile' | 'system'
     chromeProfile: '',      // e.g. 'Profile 1' or 'Default'
-    userEmail: '',          // e.g. 'ahmed.120230011@ejust.edu.eg'
+    userEmail: '',          // e.g. 'user@example.com'
     customPath: '',
   },
   photo: {
@@ -3959,12 +3959,12 @@ function registerIpc() {
         const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         const pct = snap.duration ? Math.min(100, Math.max(0, Math.round(((snap.duration - snap.remaining) / snap.duration) * 100))) : 0;
         const modeLabels = {
-          work: 'جلسة تركيز',
+          focus: 'جلسة تركيز',
           short: 'استراحة قصيرة',
           long: 'استراحة طويلة'
         };
         data = {
-          mode: snap.mode || 'work',
+          mode: snap.mode || 'focus',
           modeLabel: modeLabels[snap.mode] || 'جلسة تركيز',
           status: snap.status || 'idle',
           time: timeStr,
@@ -5613,6 +5613,17 @@ async function main() {
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
       // Deny all runtime permission requests (including media) by default.
       callback(false);
+    });
+    // M1: Enforce baseline HTTP-level CSP response header in addition to HTML meta CSP tags.
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      const url = String(details.url || '');
+      const headers = { ...(details.responseHeaders || {}) };
+      if (url.startsWith('file://') && !Object.keys(headers).some((k) => k.toLowerCase() === 'content-security-policy')) {
+        headers['Content-Security-Policy'] = [
+          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:2785;",
+        ];
+      }
+      callback({ responseHeaders: headers });
     });
   }
 

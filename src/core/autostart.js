@@ -45,6 +45,7 @@ const projectRoot = path.resolve(__dirname, '..', '..');
 const VBS_NAME = 'MirqatWidgets.vbs';
 const LNK_NAME = 'ودجت سطح المكتب.lnk';
 const DESKTOP_NAME = 'mirqat-widgets.desktop';
+const PLIST_NAME = 'com.shema.widgets.plist';
 const APP_ID = 'com.ahmed.mirqat-widgets';
 
 function startupDir() {
@@ -52,6 +53,9 @@ function startupDir() {
   if (process.env.WIDGETS_STARTUP_DIR) return process.env.WIDGETS_STARTUP_DIR;
   if (process.platform === 'linux') {
     return path.join(os.homedir(), '.config', 'autostart');
+  }
+  if (process.platform === 'darwin') {
+    return path.join(os.homedir(), 'Library', 'LaunchAgents');
   }
   return path.join(
     process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'),
@@ -63,12 +67,18 @@ function launcherPath() {
   if (process.platform === 'linux') {
     return path.join(startupDir(), DESKTOP_NAME);
   }
+  if (process.platform === 'darwin') {
+    return path.join(startupDir(), PLIST_NAME);
+  }
   return path.join(startupDir(), VBS_NAME);
 }
 
 function shortcutPath() {
   if (process.platform === 'linux') {
     return path.join(startupDir(), DESKTOP_NAME);
+  }
+  if (process.platform === 'darwin') {
+    return path.join(startupDir(), PLIST_NAME);
   }
   return path.join(startupDir(), LNK_NAME);
 }
@@ -130,6 +140,25 @@ function removeQuietly(file) {
 
 function enable() {
   fs.mkdirSync(startupDir(), { recursive: true });
+  if (process.platform === 'darwin') {
+    const { exe, args } = sourceLaunch();
+    const escXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const progArgs = [exe, ...args].map((a) => `      <string>${escXml(a)}</string>`).join('\n');
+    const plist = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+      '<plist version="1.0"><dict>',
+      `  <key>Label</key><string>${APP_ID}</string>`,
+      '  <key>ProgramArguments</key><array>',
+      progArgs,
+      '  </array>',
+      '  <key>RunAtLoad</key><true/>',
+      '</dict></plist>',
+      '',
+    ].join('\n');
+    fs.writeFileSync(launcherPath(), plist, 'utf8');
+    return true;
+  }
   if (process.platform === 'linux') {
     const { exe, args } = sourceLaunch();
     const cmd = [exe, ...args].join(' ');

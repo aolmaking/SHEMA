@@ -135,6 +135,7 @@ class Pomodoro extends EventEmitter {
       if (Date.now() >= this.store.data.endsAt - 20) this.complete();
       else this.arm();
     }, delay);
+    if (this.timer.unref) this.timer.unref();
   }
 
   changed() {
