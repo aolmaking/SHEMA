@@ -19,6 +19,8 @@ class Store {
     this._backupManager = options.backupManager || null;
     this._data = null;
     this._writeTimer = null;
+    this._retryTimer = null;
+    this._retryCount = 0;
     this._pending = false;
     this._dirEnsured = false;
     this._lastSerialized = null;
@@ -35,7 +37,7 @@ class Store {
       if (fs.existsSync(this.file)) {
         const stat = fs.statSync(this.file);
         if (stat.size > 0) {
-          const raw = fs.readFileSync(this.file, 'utf8');
+          const raw = fs.readFileSync(this.file, 'utf8').replace(/^\uFEFF/, '');
           const parsed = JSON.parse(raw);
           this._data = { ...structuredClone(this.defaults), ...parsed };
           this._lastSerialized = raw;
@@ -116,22 +118,79 @@ class Store {
     if (this._writeTimer.unref) this._writeTimer.unref();
   }
 
+  /**
+   * Reloads store state from disk, replacing in-memory data completely.
+   * Never wipes in-memory data if the disk file is missing or corrupt.
+   */
+  reload({ discardPending = false } = {}) {
+    if (this._pending && !discardPending) {
+      return { ok: false, changed: false, error: 'Store has unsaved pending changes' };
+    }
+    if (this._writeTimer) {
+      clearTimeout(this._writeTimer);
+      this._writeTimer = null;
+    }
+    if (this._retryTimer) {
+      clearTimeout(this._retryTimer);
+      this._retryTimer = null;
+    }
+    try {
+      if (!fs.existsSync(this.file)) {
+        return { ok: false, changed: false, error: 'File not found' };
+      }
+      const raw = fs.readFileSync(this.file, 'utf8').replace(/^\uFEFF/, '');
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') {
+        return { ok: false, changed: false, error: 'Invalid root JSON value' };
+      }
+      const next = Array.isArray(parsed)
+        ? structuredClone(parsed)
+        : { ...structuredClone(this.defaults), ...parsed };
+      const serialized = JSON.stringify(next, null, 2);
+      const changed = serialized !== this._lastSerialized;
+      this._data = next;
+      this._lastSerialized = serialized;
+      this._pending = false;
+      this._retryCount = 0;
+      this._dirEnsured = true;
+      return { ok: true, changed, error: null };
+    } catch (err) {
+      return { ok: false, changed: false, error: err.message };
+    }
+  }
+
   flush() {
-    if (!this._pending || this._data === null) return;
-    this._pending = false;
+    if (!this._pending || this._data === null) return true;
 
     const serialized = JSON.stringify(this._data, null, 2);
-    if (serialized === this._lastSerialized) return; // Skip disk I/O if content hasn't changed
-
-    if (!this._dirEnsured) {
-      fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      this._dirEnsured = true;
+    if (serialized === this._lastSerialized) {
+      this._pending = false;
+      this._retryCount = 0;
+      return true;
     }
 
     const tmp = `${this.file}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, serialized, 'utf8');
-    fs.renameSync(tmp, this.file);
-    this._lastSerialized = serialized;
+    try {
+      if (!this._dirEnsured) {
+        fs.mkdirSync(path.dirname(this.file), { recursive: true });
+        this._dirEnsured = true;
+      }
+      fs.writeFileSync(tmp, serialized, 'utf8');
+      fs.renameSync(tmp, this.file);
+      this._lastSerialized = serialized;
+      this._pending = false;
+      this._retryCount = 0;
+      if (this._retryTimer) {
+        clearTimeout(this._retryTimer);
+        this._retryTimer = null;
+      }
+    } catch (err) {
+      // Keep _pending = true so unsaved edits are never silently dropped!
+      try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) {}
+      this._scheduleRetry();
+      console.error(`[Store] Failed flushing ${path.basename(this.file)} (will retry):`, err.message);
+      return false;
+    }
 
     // Automated non-blocking rolling snapshot in local secure vault for managed stores
     const isManagedStore = this._backupManager || (path.dirname(path.resolve(this.file)) === path.resolve(paths.root));
@@ -145,6 +204,19 @@ class Store {
         }
       } catch (_) {}
     }
+    return true;
+  }
+
+  _scheduleRetry() {
+    if (this._retryTimer || this._retryCount >= 3) return;
+    const delays = [250, 1000, 3000];
+    const delay = delays[Math.min(this._retryCount, delays.length - 1)];
+    this._retryCount += 1;
+    this._retryTimer = setTimeout(() => {
+      this._retryTimer = null;
+      if (this._pending) this.flush();
+    }, delay);
+    if (this._retryTimer.unref) this._retryTimer.unref();
   }
 
   /**
