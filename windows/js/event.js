@@ -294,7 +294,7 @@ boot(async (s) => {
   // Delete Event
   $('#evDeleteBtn').addEventListener('click', async () => {
     if (!currentEventId) return;
-    if (confirm(t('event.confirmDelete'))) {
+    if (await window.UI.confirmDelete({ title: t('event.confirmDelete') })) {
       await window.widgets.calendar.removeEvent(currentEventId);
       closeWindow();
     }

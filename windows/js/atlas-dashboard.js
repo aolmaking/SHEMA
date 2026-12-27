@@ -2301,7 +2301,7 @@ window.AtlasDashboard = {
         const delBtn = card.querySelector('.bazaar-delete-btn');
         if (delBtn) {
           delBtn.onclick = async () => {
-            if (confirm(isEn ? 'Delete this custom reward?' : 'هل تريد حذف هذه المكافأة المخصصة؟')) {
+            if (await window.UI.confirmDelete({ title: isEn ? 'Delete this custom reward?' : 'هل تريد حذف هذه المكافأة المخصصة؟' })) {
               try {
                 if (window.widgets?.atlas?.deleteReward) {
                   await window.widgets.atlas.deleteReward(r.id);
@@ -2410,7 +2410,7 @@ window.AtlasDashboard = {
     const resetMemBtn = $('#atlasMiroResetMemoryBtn');
     if (resetMemBtn) {
       resetMemBtn.onclick = async () => {
-        const confirmed = confirm(isEn ? 'Reset Miro memory? Your habit records will remain untouched.' : 'هل تريد مسح ذاكرة ميرو والملاحظات؟ ستبقى سجلات عاداتك وإنجازاتك سالمة بالكامل.');
+        const confirmed = await window.UI.confirmDialog(isEn ? 'Reset Miro memory? Your habit records will remain untouched.' : 'هل تريد مسح ذاكرة ميرو والملاحظات؟ ستبقى سجلات عاداتك وإنجازاتك سالمة بالكامل.');
         if (confirmed) {
           try {
             if (window.widgets?.atlas?.resetMiroMemory) {

@@ -469,9 +469,9 @@ function renderEmails(items = []) {
         el('button', {
           class: 'quick-btn danger',
           title: t('email.delete'),
-          onclick: (e) => {
+          onclick: async (e) => {
             e.stopPropagation();
-            if (!confirm(t('email.confirmDelete'))) return;
+            if (!(await window.UI.confirmDelete({ title: t('email.confirmDelete') }))) return;
             window.widgets.email.delete(item.uid);
           },
         }, icon('trash'))
@@ -736,9 +736,9 @@ boot(async (settings) => {
     updateReaderToggleIcon(nextUnread);
     renderEmailCounts();
   });
-  $('#readerDeleteBtn').addEventListener('click', () => {
+  $('#readerDeleteBtn').addEventListener('click', async () => {
     if (!activeReadingItem) return;
-    if (!confirm(t('email.confirmDelete'))) return;
+    if (!(await window.UI.confirmDelete({ title: t('email.confirmDelete') }))) return;
     window.widgets.email.delete(activeReadingItem.uid);
     closeReader();
   });

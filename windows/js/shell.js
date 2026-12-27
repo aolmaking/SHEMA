@@ -1407,12 +1407,19 @@
 
       // Remove any lingering confirm overlay
       $('.confirm-overlay')?.remove();
+      const prevFocus = document.activeElement;
 
+      const titleId = `confirm-title-${uid()}`;
       const overlay = el('div', { class: 'confirm-overlay' });
-      const dialog = el('div', { class: 'confirm-dialog' });
+      const dialog = el('div', {
+        class: 'confirm-dialog',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': titleId,
+      });
 
-      const iconBox = el('div', { class: 'confirm-icon-box' }, icon('trash'));
-      const titleEl = el('div', { class: 'confirm-title', text: title });
+      const iconBox = el('div', { class: 'confirm-icon-box', 'aria-hidden': 'true' }, icon('trash'));
+      const titleEl = el('div', { class: 'confirm-title', id: titleId, text: title });
 
       const actions = el('div', { class: 'confirm-actions' });
       const delBtn = el('button', {
@@ -1441,6 +1448,7 @@
         overlay.classList.add('closing');
         setTimeout(() => overlay.remove(), 120);
         document.removeEventListener('keydown', onKey);
+        try { if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus(); } catch {}
         if (confirmed) {
           if (typeof opts.onConfirm === 'function') opts.onConfirm();
           resolve(true);
@@ -1483,11 +1491,86 @@
     });
   }
 
+  /**
+   * Non-blocking accessible toast notification (replaces blocking alert()).
+   */
+  function notice(message, opts = {}) {
+    const text = String(message || '');
+    if (!text) return;
+    $('.ui-notice-toast')?.remove();
+    const toast = el('div', {
+      class: `ui-notice-toast${opts.kind ? ` ${opts.kind}` : ''}`,
+      role: opts.kind === 'error' ? 'alert' : 'status',
+      'aria-live': opts.kind === 'error' ? 'assertive' : 'polite',
+      style: 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;padding:8px 14px;border-radius:10px;background:rgba(15,23,42,0.92);color:#f8fafc;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.28);max-width:90vw;text-align:center;pointer-events:auto;',
+      text,
+    });
+    document.body.append(toast);
+    const ms = Number(opts.durationMs) || 3200;
+    setTimeout(() => { try { toast.remove(); } catch {} }, ms);
+  }
+
+  /**
+   * Non-blocking accessible prompt dialog (replaces blocking prompt()).
+   */
+  function promptDialog(message, defaultValue = '', opts = {}) {
+    return new Promise((resolve) => {
+      const isAr = (lang() || document.documentElement.lang || 'ar') !== 'en';
+      const prevFocus = document.activeElement;
+      const titleId = `prompt-title-${uid()}`;
+      $('.confirm-overlay')?.remove();
+
+      const overlay = el('div', { class: 'confirm-overlay' });
+      const dialog = el('div', {
+        class: 'confirm-dialog',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': titleId,
+      });
+      const titleEl = el('div', { class: 'confirm-title', id: titleId, text: String(message || '') });
+      const input = el('input', {
+        type: opts.type || 'text',
+        class: 'confirm-input',
+        value: defaultValue === null || defaultValue === undefined ? '' : String(defaultValue),
+        style: 'width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.45);background:rgba(255,255,255,0.08);color:inherit;margin:8px 0;',
+      });
+      const okBtn = el('button', { type: 'button', class: 'confirm-btn-delete', text: opts.okText || (isAr ? 'موافق' : 'OK') });
+      const cancelBtn = el('button', { type: 'button', class: 'confirm-btn-cancel', text: opts.cancelText || (isAr ? 'إلغاء' : 'Cancel') });
+      const actions = el('div', { class: 'confirm-actions' }, okBtn, cancelBtn);
+      dialog.append(titleEl, input, actions);
+      overlay.append(dialog);
+
+      let closed = false;
+      const close = (val) => {
+        if (closed) return;
+        closed = true;
+        document.removeEventListener('keydown', onKey);
+        overlay.remove();
+        try { if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus(); } catch {}
+        resolve(val);
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); close(null); }
+        else if (e.key === 'Enter') { e.stopPropagation(); close(input.value); }
+      };
+      okBtn.addEventListener('click', (e) => { e.stopPropagation(); close(input.value); });
+      cancelBtn.addEventListener('click', (e) => { e.stopPropagation(); close(null); });
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) { e.stopPropagation(); close(null); } });
+      document.addEventListener('keydown', onKey);
+      ($('.plate') || document.body).append(overlay);
+      input.focus();
+      input.select?.();
+    });
+  }
+
   window.UI = {
     $, $$, el, icon, boot, applySettings, closeWindow, uid, timeAgo, until, esc, debounce,
     digits, settings: () => current, strings, t, translate, lang, locale, page: PAGE,
     isDormant: () => isCurrentlyDormant,
     confirmDelete,
+    confirmDialog: (title, opts = {}) => confirmDelete({ title, confirmText: opts.confirmText || ((lang() || 'ar') !== 'en' ? 'موافق' : 'OK'), ...opts }),
+    notice,
+    promptDialog,
     onDormancy: (fn) => {
       if (typeof fn === 'function') {
         dormancyListeners.push(fn);

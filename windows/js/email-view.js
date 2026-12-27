@@ -508,7 +508,7 @@ function wire() {
   // Delete message
   $('#deleteBtn').addEventListener('click', async () => {
     if (!currentUid) return;
-    if (!confirm(t('emailView.confirmDelete'))) return;
+    if (!(await window.UI.confirmDelete({ title: t('emailView.confirmDelete') }))) return;
     await window.widgets.email.delete(currentUid);
     closeWindow();
   });
