@@ -40,6 +40,8 @@ module.exports = {
   cache: dirs.cache,
   backups: dirs.backups,
   settings: path.join(dirs.root, 'settings.json'),
+  secrets: path.join(dirs.root, 'secrets.enc.json'),
+  vaultKey: path.join(dirs.root, 'vault.key.enc'),
   todos: path.join(dirs.root, 'todos.json'),
   notes: path.join(dirs.root, 'notes.json'),
   quranState: path.join(dirs.root, 'quran-state.json'),

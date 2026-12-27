@@ -17,6 +17,7 @@ class Store {
     this.defaults = defaults;
     this.options = options;
     this._backupManager = options.backupManager || null;
+    this._serializeTransform = typeof options.serializeTransform === 'function' ? options.serializeTransform : null;
     this._data = null;
     this._writeTimer = null;
     this._retryTimer = null;
@@ -162,7 +163,8 @@ class Store {
   flush() {
     if (!this._pending || this._data === null) return true;
 
-    const serialized = JSON.stringify(this._data, null, 2);
+    const diskObj = this._serializeTransform ? this._serializeTransform(this._data) : this._data;
+    const serialized = JSON.stringify(diskObj, null, 2);
     if (serialized === this._lastSerialized) {
       this._pending = false;
       this._retryCount = 0;
@@ -198,9 +200,9 @@ class Store {
       try {
         const bm = this._backupManager || require('./backup-manager').defaultBackupManager;
         if (typeof bm.createSnapshotAsync === 'function') {
-          bm.createSnapshotAsync(this.file, this._data, 'auto').catch(() => {});
+          bm.createSnapshotAsync(this.file, diskObj, 'auto').catch(() => {});
         } else {
-          bm.createSnapshot(this.file, this._data, 'auto');
+          bm.createSnapshot(this.file, diskObj, 'auto');
         }
       } catch (_) {}
     }

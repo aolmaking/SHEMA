@@ -3,7 +3,7 @@
 const path = require('path');
 const {
   app, BrowserWindow, ipcMain, Tray, Menu, nativeImage,
-  screen, shell, globalShortcut, Notification, dialog, session,
+  screen, shell, globalShortcut, Notification, dialog, session, safeStorage,
 } = require('electron');
 
 // A test or capture run with its own data folder must not collide with the
@@ -62,6 +62,16 @@ const { createWindowManager } = require('./src/main/windows');
 const { isMiniBounds, computeGroupDeltaBounds } = require('./src/main/gestures');
 const { registerBackupReadIpc, registerBrowserIpc } = require('./src/main/ipc');
 const { sanitizeFolderPatch } = require('./src/core/schemas');
+const { SECRET_FIELDS } = require('./src/core/redact-settings');
+const {
+  canUseSafeStorage,
+  migrateSecretsToSafeStorage,
+  rollbackSecretsToSettings,
+  loadDecryptedSecrets,
+  hydrateSettingsInMemory,
+  stripSecretsForDisk,
+  saveSecretEntry,
+} = require('./src/core/secrets-store');
 
 const currentPowerState = {
   onBattery: false,
@@ -3632,6 +3642,22 @@ function registerIpc() {
     if (clean.pomodoro) clean.pomodoro = normalizeConfig({ ...settings.data.pomodoro, ...clean.pomodoro });
     delete clean.widgets;   // geometry and visibility have their own channels
     settings.merge(clean);
+    if (canUseSafeStorage(safeStorage)) {
+      for (const [section, pairs] of Object.entries(SECRET_FIELDS)) {
+        if (!clean[section] || typeof clean[section] !== 'object') continue;
+        for (const [key] of pairs) {
+          if (Object.prototype.hasOwnProperty.call(patch?.[section] || {}, key)) {
+            saveSecretEntry({
+              secretsPath: paths.secrets,
+              safeStorage,
+              section,
+              key,
+              value: clean[section][key],
+            });
+          }
+        }
+      }
+    }
 
     if ('alwaysOnTop' in patch) applyWindowLevel();
     if ((patch.quranIntervalHours && patch.quranIntervalHours !== before.quranIntervalHours)
@@ -5625,6 +5651,26 @@ async function main() {
       }
       callback({ responseHeaders: headers });
     });
+  }
+
+  // P4.2: Explicit secrets rollback CLI flag (restores settings.json without deleting secrets.enc.json)
+  if (process.argv.includes('--rollback-secrets')) {
+    const rb = rollbackSecretsToSettings({ settingsPath: paths.settings, secretsPath: paths.secrets, safeStorage });
+    debugLog(`[P4.2] rollbackSecretsToSettings: ${JSON.stringify({ ok: rb.ok, restoredCount: rb.restoredKeys.length, error: rb.error })}`);
+  } else if (canUseSafeStorage(safeStorage)) {
+    const mig = migrateSecretsToSafeStorage({ settingsPath: paths.settings, secretsPath: paths.secrets, safeStorage });
+    if (!mig.skipped) {
+      debugLog(`[P4.2] migrateSecretsToSafeStorage: ${JSON.stringify({ ok: mig.ok, migratedCount: mig.migratedKeys.length, error: mig.error })}`);
+    }
+    const hydratedMap = loadDecryptedSecrets({ secretsPath: paths.secrets, safeStorage });
+    hydrateSettingsInMemory(settings.data, hydratedMap);
+    settings._serializeTransform = (obj) => {
+      const stripped = stripSecretsForDisk(obj);
+      if (Object.keys(hydratedMap).length > 0 || fs.existsSync(paths.secrets)) {
+        stripped.secretsVersion = 1;
+      }
+      return stripped;
+    };
   }
 
   fillDefaults();
