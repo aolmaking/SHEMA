@@ -109,7 +109,8 @@ try {
 
   // 4. Verify JavaScript Logic & Wire Handlers
   console.log('\n--- 4. Testing JavaScript Wire Handlers ---');
-  const dashJs = fs.readFileSync(path.join(__dirname, '../windows/js/habits-dashboard.js'), 'utf8');
+  const dashJs = fs.readFileSync(path.join(__dirname, '../windows/js/habits-dashboard.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(__dirname, '../windows/js/atlas-dashboard.js'), 'utf8');
   assert.ok(dashJs.includes("case 'atlas':"), 'dashJs must handle switchTab for atlas');
   assert.ok(dashJs.includes('renderAtlasPane'), 'dashJs must define renderAtlasPane()');
   assert.ok(dashJs.includes('atlasMiroInteractBtn'), 'dashJs must wire atlasMiroInteractBtn');

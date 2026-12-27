@@ -103,7 +103,8 @@ console.log('========================================================\n');
 
   // 6. JS Wire Handlers
   console.log('\n--- 6. Testing JS Wire Handlers for Phase 3 ---');
-  const dashJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'habits-dashboard.js'), 'utf8');
+  const dashJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'habits-dashboard.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(ROOT, 'windows', 'js', 'atlas-dashboard.js'), 'utf8');
   assert(dashJs.includes('atlasSanctuaryMonumentsGrid'), 'habits-dashboard.js must render monuments');
   assert(dashJs.includes('atlasSanctuaryRelicsGrid'), 'habits-dashboard.js must render relics');
   assert(dashJs.includes('obstacle-stepper'), 'habits-dashboard.js must render 3-tier stepper');

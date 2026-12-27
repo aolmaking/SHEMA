@@ -111,7 +111,8 @@ console.log('========================================================\n');
   assert(dashCss.includes('@keyframes radiantGlowPulse'), 'Must define radiantGlowPulse keyframes');
   assert(dashCss.includes('.card-action-success-fx'), 'Must define card-action-success-fx class');
 
-  const dashJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'habits-dashboard.js'), 'utf8');
+  const dashJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'habits-dashboard.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(ROOT, 'windows', 'js', 'atlas-dashboard.js'), 'utf8');
   assert(dashJs.includes('haven-lanterns-lit'), 'habits-dashboard.js must toggle haven-lanterns-lit');
   assert(dashJs.includes('atlasMiroDailyQuestBtn'), 'habits-dashboard.js must wire daily quest btn');
   assert(dashJs.includes('atlasMiroHistoryBtn'), 'habits-dashboard.js must wire history btn');

@@ -83,7 +83,8 @@ console.log('========================================================\n');
   assert(dashCss.includes('.miro-ask-ai-input'), 'Must style interactive ask input');
   assert(dashCss.includes('.miro-ask-ai-btn'), 'Must style interactive ask button');
 
-  const dashJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'habits-dashboard.js'), 'utf8');
+  const dashJs = fs.readFileSync(path.join(ROOT, 'windows', 'js', 'habits-dashboard.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(ROOT, 'windows', 'js', 'atlas-dashboard.js'), 'utf8');
   assert(dashJs.includes('atlasMiroAskBtn'), 'habits-dashboard.js must wire #atlasMiroAskBtn');
   console.log('✅ Markup, styles, and interactive JS wiring verified.');
 
