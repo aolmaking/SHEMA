@@ -26,7 +26,8 @@ const SHORTCUT_NAME = 'ودجت سطح المكتب.lnk';
 const APP_ID = 'com.ahmed.mirqat-widgets';
 const ROOT = path.resolve(__dirname, '..');
 
-const APP_FILES = ['main.js', 'preload.js', 'README.md', 'src', 'windows', 'assets', 'scripts'];
+const APP_FILES = ['main.js', 'preload.js', 'README.md', 'src', 'windows', 'assets'];
+const RUNTIME_SCRIPTS = ['install.js'];
 
 function log(msg) { console.log(`[install] ${msg}`); }
 
@@ -62,13 +63,12 @@ function ensureStartMenuShortcut(exe, icon) {
   return true;
 }
 
-function stopRunningCopy() {
+async function stopRunningCopy() {
   try {
     execFileSync('taskkill', ['/IM', EXE_NAME, '/F'], { stdio: 'ignore' });
     log(`stopped the running ${EXE_NAME}`);
-    // Give Windows a moment to release the files.
-    const until = Date.now() + 1500;
-    while (Date.now() < until) { /* wait */ }
+    // Give Windows a moment to release file handles without busy-waiting.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
   } catch { /* was not running */ }
 }
 
@@ -110,8 +110,15 @@ function copyApp(target) {
     const from = path.join(ROOT, item);
     if (fs.existsSync(from)) fs.cpSync(from, path.join(appDir, item), { recursive: true });
   }
+  // Copy only runtime scripts; exclude test_*.js and dev utilities.
+  const scriptsOut = path.join(appDir, 'scripts');
+  fs.mkdirSync(scriptsOut, { recursive: true });
+  for (const scriptName of RUNTIME_SCRIPTS) {
+    const from = path.join(ROOT, 'scripts', scriptName);
+    if (fs.existsSync(from)) fs.copyFileSync(from, path.join(scriptsOut, scriptName));
+  }
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  // The name decides the data folder (%APPDATA%\mirqat-widgets), so it must
+  // The name decides the data folder (%APPDATA%\shema), so it must
   // match the development copy: notes and to-dos carry over.
   fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({
     name: pkg.name,
@@ -130,8 +137,8 @@ function copyApp(target) {
  */
 function copySeed(appDir) {
   const paths = require('../src/core/paths');
-  // WIDGETS_SEED_DIR may point at the cache of a full verification run.
-  const from = process.env.WIDGETS_SEED_DIR || paths.cache;
+  const bundledSeed = path.join(ROOT, 'seed', 'cache');
+  const from = process.env.WIDGETS_SEED_DIR || (fs.existsSync(bundledSeed) ? bundledSeed : paths.cache);
   const seed = path.join(appDir, 'seed', 'cache');
   fs.mkdirSync(seed, { recursive: true });
   const readJson = (f) => { try { return JSON.parse(fs.readFileSync(path.join(from, f), 'utf8')); } catch { return null; } };
@@ -160,8 +167,8 @@ function copySeed(appDir) {
 
 function writeUninstaller(target) {
   const ps = [
-    '# Removes the desktop widgets. Your notes, tasks and settings stay in',
-    '# %APPDATA%\\mirqat-widgets; delete that folder too if you want them gone.',
+    '# Removes SHĒMA desktop widgets. Your notes, tasks and settings stay in',
+    '# %APPDATA%\\shema; delete that folder too if you want them gone.',
     "$ErrorActionPreference = 'SilentlyContinue'",
     `Stop-Process -Name '${path.basename(EXE_NAME, '.exe')}' -Force`,
     'Start-Sleep -Milliseconds 800',
@@ -172,14 +179,14 @@ function writeUninstaller(target) {
     "Remove-Item (Join-Path ([Environment]::GetFolderPath('Startup')) 'MirqatWidgets.vbs') -Force",
     `$dir = '${target.replace(/'/g, "''")}'`,
     "Start-Process -WindowStyle Hidden -WorkingDirectory $env:TEMP cmd.exe -ArgumentList '/c', \"timeout /t 2 >nul & rmdir /s /q `\"$dir`\"\"",
-    "Write-Host 'تمت إزالة ودجت سطح المكتب.'",
+    "Write-Host 'تمت إزالة SHĒMA (ودجت سطح المكتب).'",
     '',
   ].join('\r\n');
   // PowerShell 5 needs the BOM to read the Arabic text correctly.
   fs.writeFileSync(path.join(target, 'uninstall.ps1'), Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from(ps, 'utf8')]));
   fs.writeFileSync(path.join(target, 'uninstall.cmd'), [
     '@echo off',
-    'rem Removes the desktop widgets (your data in %APPDATA%\\mirqat-widgets is kept).',
+    'rem Removes SHĒMA desktop widgets (your data in %APPDATA%\\shema is kept).',
     'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0uninstall.ps1"',
     '',
   ].join('\r\n'));
@@ -207,7 +214,7 @@ function launch(exe) {
 async function run() {
   const target = targetDir();
   log(`installing to ${target}`);
-  stopRunningCopy();
+  await stopRunningCopy();
 
   const exe = copyRuntime(target);
   log(`runtime copied, app is ${exe}`);

@@ -133,10 +133,10 @@ function createBrowserLauncher({ settings, defaults, shell, debugLog }) {
 }
 
 function getOpenWaPaths(appRoot) {
+  const defaultExternal = path.join(os.homedir(), 'Apps', 'OpenWA-Server');
   const candidates = [
     process.env.OPENWA_DIR,
-    'C:\\Users\\ahmed\\Apps\\OpenWA-Server',
-    path.join(os.homedir(), 'Apps', 'OpenWA-Server'),
+    defaultExternal,
     path.join(appRoot, 'src', 'core'),
   ].filter(Boolean);
 
@@ -146,7 +146,7 @@ function getOpenWaPaths(appRoot) {
     const s2 = path.join(dir, 'openwa-server.js');
     if (fs.existsSync(s2) && fs.existsSync(path.join(dir, 'node_modules'))) return { dir, script: s2 };
   }
-  return { dir: 'C:\\Users\\ahmed\\Apps\\OpenWA-Server', script: 'C:\\Users\\ahmed\\Apps\\OpenWA-Server\\server.js' };
+  return { dir: defaultExternal, script: path.join(defaultExternal, 'server.js') };
 }
 
 function createOpenWaKeyHelper(settings) {
@@ -213,3 +213,4 @@ module.exports = {
   createOpenWaAuthDirHelper,
   createOpenWaStatusChecker,
 };
+
