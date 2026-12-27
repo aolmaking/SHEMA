@@ -71,7 +71,7 @@ Order by P1 results. Re-measure after each task; revert changes with no measurab
 - [x] P3.8 `sandbox: true` everywhere (preload verified compatible); restrict `will-navigate`; deny `media` by default; CSP meta tag in every HTML file; fix blocked inline handlers (`drag-ghost`, `calendar`, `event`).
 - [x] P3.9 Guard `--run`, `--selftest`, `--shoot` with `!app.isPackaged` (check what `isPackaged` returns for the junction install).
 - [x] P3.10 OAuth `state` + PKCE, escape callback output. Gemini key in header, user text delimited and capped. Validate WhatsApp `gatewayUrl`; no CallMeBot secrets in logs, warn or remove.
-- [x] P3.11 Remove other XSS sinks (`email.js`, `settings.js` ~6045, `habits*.js`, `notes.js`, tafsir sanitizer).
+- [~] P3.11 Remove other XSS sinks (`email.js`, `settings.js` ~6045, `habits*.js`, `notes.js`, tafsir sanitizer). *(Independent review: `email.js`, `settings.js`, `notes.js`, `normalize.js` fixed; `habits-dashboard.js:920,1019` still interpolate `h.title`/`hName`/`h.color` unescaped.)*
 
 ## Phase 4: Data safety
 - [ ] P4.1 `Store.flush()` clears `_pending` only after successful rename, retries; add `reload()`.
@@ -84,15 +84,15 @@ Order by P1 results. Re-measure after each task; revert changes with no measurab
 
 ## Phase 5: Crashes and correctness
 - [x] P5.1 `require('os')`; rename `avoidCollisions` option; `HABIT_EXEMPTED`.
-- [x] P5.2 `win:showPeek` schemas for every widget; `pomodoro.js` `lang()`; `group:move` handler or removal.
-- [x] P5.3 Habits: exact undo ledger, real calendar streaks, local-date helper, paired analytics arrays, level-up, single event listener, `stopScheduler()` on quit.
+- [~] P5.2 `win:showPeek` schemas for every widget; `pomodoro.js` `lang()`; `group:move` handler or removal. *(Independent review: stale `modeLabels.work` key remains at `main.js:3960-3968` instead of `'focus'`.)*
+- [~] P5.3 Habits: exact undo ledger, real calendar streaks, local-date helper, paired analytics arrays, level-up, single event listener, `stopScheduler()` on quit. *(Independent review: `undo` still doesn't revert `g.stats`/`g.mana`/boss damage, `attackBoss()` at `habits.js:595-596` bypasses `addXp()`, and `new Date(dateStr)` UTC parses remain at `habits.js:1587,2121,2431,2454`.)*
 - [x] P5.4 (D3) Atlas: real `HabitsManager` API, pass context to Gemini, emit `habit-deleted`, make skills obtainable, one store filename, remove duplicate DOM IDs. *(D3: Living Atlas only; `atlas-enemies.js` kept on disk untouched and unwired.)*
 - [x] P5.5 Dispatcher: stop at max retries, keep custom recipient, `recurring` naming, one send ledger.
 - [x] P5.6 Calendar: `00:30`, weekly/monthly/multi-day, persisted sent keys. iCal subscriptions: implement or remove the claim. *(iCal verified implemented in `src/core/classroom.js`.)*
-- [x] P5.7 Classroom: due-time dates, `null` grade, pagination, ID collisions; atomic alarms in `preload.js` without prefix collision; `super-urgent` overlap guard.
+- [~] P5.7 Classroom: due-time dates, `null` grade, pagination, ID collisions; atomic alarms in `preload.js` without prefix collision; `super-urgent` overlap guard. *(Independent review: `null` grade check fixed at `classroom.js:557,845`, missed at `classroom.js:611`.)*
 - [x] P5.8 `settings:set`: allowlist, validation, never re-enable email.
-- [x] P5.9 Quran/Hadith: throttle cold start, no permanent negative cache, `munkar|shadh` fallback, one date basis, pomodoro across midnight.
-- [x] P5.10 Folders reject overwriting `id`/`widgetIds`/`bounds`; photo keeps slideshow position and dropped images.
+- [~] P5.9 Quran/Hadith: throttle cold start, no permanent negative cache, `munkar|shadh` fallback, one date basis, pomodoro across midnight. *(Independent review: `src/quran/selector.js:77` still uses `timeZone: 'UTC'` for Hijri while `slotInfo()` is local.)*
+- [~] P5.10 Folders reject overwriting `id`/`widgetIds`/`bounds`; photo keeps slideshow position and dropped images. *(Independent review: `droppedVirtualImage` in `windows/js/photo.js:52,225` survives unrelated `syncState` in memory only, not across restart.)*
 
 ## Phase 6: Architecture
 No behavior changes; one module per commit; re-measure after.
@@ -104,10 +104,20 @@ No behavior changes; one module per commit; re-measure after.
 - [~] P6.6 Replace blocking `alert/confirm/prompt`; move hardcoded strings to i18n; add focus and `aria-*`. *(Accessible `UI.notice`/`UI.confirmDialog`/`UI.promptDialog` added; `email-view.js`, `email.js`, `event.js`, `atlas-dashboard.js` migrated; 28 calls remain in `calendar.js`, `habits.js`, `habits-dashboard.js`.)*
 
 ## Phase 7: Tests, packaging, docs
-- [ ] P7.1 One `test/` folder with `node --test`; replace grep-only tests; run all files.
-- [ ] P7.2 Electron smoke tests (launch, open each widget, drag, resize, quit). CI with tests and secret scan.
-- [ ] P7.3 Installer: exclude tests, no busy-wait, seed from `seed/cache/`, correct uninstall; no hardcoded `C:\Users\ahmed` path.
-- [ ] P7.4 One product name. README matches measured reality (RAM, CPU, tests, privacy claims).
+- [~] P7.1 One `test/` folder with `node --test`; replace grep-only tests; run all files. *(`scripts/run-tests.js` runs all 97 tests isolated; `npm run test:phases` runs 34 phase tests with `node --test`. Remaining: consolidate `scripts/`/`tests/` into `test/` and replace legacy source-grep tests.)*
+- [~] P7.2 Electron smoke tests (launch, open each widget, drag, resize, quit). CI with tests and secret scan. *(`test/electron-smoke.js` + `.github/workflows/ci.yml` added and passing. Remaining: automated open-every-widget / drag / resize assertions.)*
+- [x] P7.3 Installer: exclude tests, no busy-wait, seed from `seed/cache/`, correct uninstall; no hardcoded `C:\Users\ahmed` path. *(`scripts/install.js` + `src/main/services.js`; `APP_ID` remains `com.ahmed.mirqat-widgets` pending branding rename.)*
+- [~] P7.4 One product name. README matches measured reality (RAM, CPU, tests, privacy claims). *(`README.md` updated with measured RAM/CPU/tests/TLS/OpenWA/Phase 4 note. Remaining: `AGENTS.md`/`ARCHITECTURE.md` legacy names, `main.js:323` example email comment, and README "no boss fights" / "zero cloud intermediaries" wording.)*
+
+## Missing items from `AUDIT.md` (added after independent post-fix review)
+Full evidence table saved locally (gitignored) in `docs/audit/POST_FIX_REVIEW.md`.
+- [ ] M1 HTTP-level `session.defaultSession.webRequest.onHeadersReceived` CSP header in `main.js` (`AUDIT.md` §4 #9).
+- [ ] M2 `pomodoro.js` timer `.unref()` (`src/core/pomodoro.js:132`, `AUDIT.md` §3/§7).
+- [ ] M3 Replace 12 deprecated `document.execCommand()` calls in `windows/js/notes.js:531-591` (`AUDIT.md` §3 Notes).
+- [ ] M4 Fix `src/core/autostart.js:50-60` macOS fallthrough to Windows Startup folder (`AUDIT.md` §7).
+- [ ] M5 Remove conflicting Habitica boss/HP/mana RPG system in `src/core/habits.js:562-645` (conflicts with D3 "Living Atlas only"; `atlas-enemies.js` stays untouched/unwired).
+- [ ] M6 Reduce CSS `!important` bloat (3,514 occurrences in `windows/css/*.css`, `AUDIT.md` §2).
+- [ ] M7 Clean up personal email example comment (`main.js:323`) and decide on renaming `APP_ID` (`com.ahmed.mirqat-widgets`) in `main.js:39` and `scripts/install.js:26`.
 
 ## Definition of done (each phase)
 Tests pass, a manual checklist is confirmed by Ahmed, before/after numbers are recorded where relevant, existing data loads, rollback is documented, and checkboxes here are updated.
