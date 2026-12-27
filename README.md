@@ -5,9 +5,9 @@
 
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-blue?style=flat-square)](https://github.com/aolmaking/SHEMA)
 [![Runtime](https://img.shields.io/badge/runtime-Electron%20%7C%20Node.js-informational?style=flat-square)](https://github.com/aolmaking/SHEMA)
-[![Tests](https://img.shields.io/badge/tests-56%2F56%20Passing%20(100%25)-brightgreen?style=flat-square)](https://github.com/aolmaking/SHEMA)
-[![Security](https://img.shields.io/badge/security-ContextIsolated%20%7C%20Localhost%20Bound-success?style=flat-square)](https://github.com/aolmaking/SHEMA)
-[![Idle CPU](https://img.shields.io/badge/idle%20CPU-%3C0.2%25-brightgreen?style=flat-square)](https://github.com/aolmaking/SHEMA)
+[![Tests](https://img.shields.io/badge/tests-97%2F97%20Passing%20(100%25)-brightgreen?style=flat-square)](https://github.com/aolmaking/SHEMA)
+[![Security](https://img.shields.io/badge/security-Sandboxed%20%7C%20ContextIsolated%20%7C%20Localhost%20API%20Key-success?style=flat-square)](https://github.com/aolmaking/SHEMA)
+[![Idle CPU](https://img.shields.io/badge/idle%20CPU-~0.3%25-brightgreen?style=flat-square)](https://github.com/aolmaking/SHEMA)
 [![License](https://img.shields.io/badge/license-Proprietary%20%2F%20Private-lightgrey?style=flat-square)](https://github.com/aolmaking/SHEMA)
 
 ---
@@ -20,7 +20,7 @@
 
 1. **100% Local-First & Zero Cloud Intermediaries**: Your tasks, emails, calendar events, habits, and credentials reside entirely on your machine. All external connections (IMAP, Google APIs, WhatsApp daemon) connect directly from your client machine to official provider endpoints without intermediate tracking servers.
 2. **Subpixel Crisp Typography & Waterglass Aesthetics**: Fully hardware-accelerated glassmorphic styling utilizing Windows ClearType subpixel rendering, optical caustics, and custom themes (Modern Dark, Pure OLED, Royal Emerald, Dot Grid Journal, Graph Paper, and Pencil Sketch).
-3. **Battery Longevity & Minimal CPU Footprint**: Idle widgets consume less than 0.2% CPU and operate under 40 MB RAM. All background polling engines (Classroom sync, email checking, urgent alerts) use unreferenced timers (`.unref()`) to prevent unwanted processor wakeups on laptops.
+3. **Measured Footprint & Battery Awareness**: With 3 active widgets (`quran`, `todo`, `email`), measured true idle CPU is **~0.31%** and total working set RAM is **~556–625 MB** across **6 Electron/Chromium processes** (main, GPU, network, and 3 widget renderers; helper windows load lazily). Background polling timers use `.unref()` to avoid keeping processes alive unnecessarily.
 4. **Non-Intrusive White-Hat Gamification**: Replaces punishing, shame-inducing gamification models with genuine behavioral psychology, progressive landmark restoration, cumulative trials, and guilt-free micro-step allowances.
 
 ---
@@ -105,10 +105,9 @@ SHĒMA is composed of dedicated, modular desktop tiles that can be positioned an
 ### 6. ✉️ Evolved Email Client
 *A lightweight, native desktop IMAP/SMTP mail hub.*
 
-- **Direct Encrypted Transport**: Direct TLS/SSL connections over ports 993 (IMAP) and 465 (SMTP) connecting directly to your provider (Gmail, Outlook, Yahoo, Fastmail, or self-hosted).
-- **IMAP IDLE Real-Time Push**: Instantaneous incoming mail notifications without battery-draining continuous polling cycles.
-- **Bandwidth-Saving Header Peeking**: Reads mail headers first (`BODY.PEEK[HEADER.FIELDS]`) to conserve bandwidth and prevent server spam classification.
-- **Rich Desktop Reading & Composition**: HTML message rendering, secure attachment downloader (PDF, documents, images), and swift compose/reply capabilities directly from the desktop tile.
+- **Direct Encrypted Transport (`imapflow` + `nodemailer`)**: Strict TLS verification (`rejectUnauthorized: true`, SNI `servername`), implicit TLS on ports 993/465, and STARTTLS (`requireTLS: true`) on port 587 connecting directly to your provider (Gmail, Outlook, Yahoo, iCloud, or custom IMAP/SMTP).
+- **Bounded Polling & Header Metadata**: Polls on a configurable interval (minimum 2 minutes) with `.unref()` timers and a bounded 50-message detail cache.
+- **Sandboxed Reading & Safe Attachments**: Untrusted HTML bodies are sanitized with `DOMPurify` and rendered inside a script-less `<iframe sandbox="">` with remote images blocked by default. Attachments are resolved by `{ uid, index }` only, names are sanitized, and executables are never auto-opened.
 
 ---
 
@@ -176,9 +175,9 @@ graph LR
 
 | Security Layer | Implementation |
 | :--- | :--- |
-| **Electron Sandbox** | `contextIsolation: true`, `nodeIntegration: false`, strict `Content-Security-Policy`. |
-| **Direct Client-to-Server** | Zero proxy servers or telemetry collectors; all credentials remain strictly in local storage. |
-| **WhatsApp Daemon** | Bound exclusively to `127.0.0.1:2785`; strictly unreachable by external network interfaces. |
+| **Electron Sandbox** | `sandbox: true` on all windows, `contextIsolation: true`, `nodeIntegration: false`, restricted `will-navigate`, `media` denied by default, strict CSP on all 21 HTML files. |
+| **Direct Client-to-Server** | Zero proxy servers or telemetry collectors. *Note: OS-keychain (`safeStorage`) migration for credentials currently stored in `settings.json` is designed in Phase 4 and pending approval.* |
+| **WhatsApp Daemon** | Bound exclusively to `127.0.0.1:2785` with constant-time `X-API-Key` authentication, no wildcard CORS, Host/Origin validation, and 64 KB body cap. |
 | **Authentication Safety** | Supports Google OAuth 2.0 and Application-Specific Passwords for mail protocols. |
 | **Zero-Resource Shutdown** | Clean lifecycle handling: terminating the app terminates all background pollers and daemon child processes. |
 
@@ -207,11 +206,17 @@ npm start
 
 ### Running the Comprehensive Test Suite
 
-SHĒMA ships with a comprehensive suite of 56 automated test suites covering security invariants, geometry collision algorithms, IPC contracts, and gamification mechanics:
+SHĒMA ships with **97 automated tests** executed against isolated temporary data directories (`scripts/run-tests.js`), plus `node --test` phase suites and an Electron smoke test:
 
 ```bash
-# Run all 56 verification test suites
+# Run all 97 tests (isolated temp WIDGETS_DATA_DIR)
 npm test
+
+# Run Phase 2–7 regression tests with node --test
+npm run test:phases
+
+# Launch the Electron smoke test (isolated temp data, checks stderr & port 2785)
+npm run test:smoke
 ```
 
 ---

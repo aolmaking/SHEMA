@@ -74,7 +74,7 @@ const CATEGORIES = {
     nameEn: 'General Occasion',
     icon: '📌',
     color: '#06b6d4',
-    defaultTemplate: '📌 *تذكير بمناسبة: {title}* 📌\n\n📅 التاريخ: {date}\n⏰ الوقت: {time}\n{notes}\n🔔 تذكير مُرسل من ودجت سطح المكتب (Mirqat Widgets).',
+    defaultTemplate: '📌 *تذكير بمناسبة: {title}* 📌\n\n📅 التاريخ: {date}\n⏰ الوقت: {time}\n{notes}\n🔔 تذكير مُرسل من SHĒMA.',
   },
 };
 
