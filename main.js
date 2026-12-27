@@ -5658,6 +5658,15 @@ async function main() {
     const rb = rollbackSecretsToSettings({ settingsPath: paths.settings, secretsPath: paths.secrets, safeStorage });
     debugLog(`[P4.2] rollbackSecretsToSettings: ${JSON.stringify({ ok: rb.ok, restoredCount: rb.restoredKeys.length, error: rb.error })}`);
   } else if (canUseSafeStorage(safeStorage)) {
+    // P4.3: Configure random DPAPI-protected V2 vault master key (keeps V1 read-only for legacy snapshots)
+    try {
+      require('./src/core/security-vault').defaultVault.configureKeyStore({
+        keyFilePath: paths.vaultKey,
+        safeStorage,
+      });
+    } catch (err) {
+      debugLog(`[P4.3] configureKeyStore warning: ${err?.message || err}`);
+    }
     const mig = migrateSecretsToSafeStorage({ settingsPath: paths.settings, secretsPath: paths.secrets, safeStorage });
     if (!mig.skipped) {
       debugLog(`[P4.2] migrateSecretsToSafeStorage: ${JSON.stringify({ ok: mig.ok, migratedCount: mig.migratedKeys.length, error: mig.error })}`);

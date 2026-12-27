@@ -15,7 +15,8 @@ const os = require('os');
 const path = require('path');
 const fs = require('fs');
 
-const MAGIC_IDENTIFIER = 'SHEMA_VAULT_GCM_V1';
+const MAGIC_V1 = 'SHEMA_VAULT_GCM_V1';
+const MAGIC_V2 = 'SHEMA_VAULT_GCM_V2';
 const SALT_LEN = 16;
 const IV_LEN = 12;
 const TAG_LEN = 16;
@@ -26,6 +27,70 @@ class SecurityVault {
   constructor(options = {}) {
     this.vaultDir = options.vaultDir || null;
     this._localEntropy = null;
+    this._keyFilePath = options.keyFilePath || null;
+    this._safeStorage = options.safeStorage || null;
+    this._masterKey = null;
+  }
+
+  /**
+   * Configures the OS-keychain (`safeStorage`) protected random 32-byte master key
+   * used for SHEMA_VAULT_GCM_V2 local snapshots. Never overwrites a corrupt key file.
+   */
+  configureKeyStore({ keyFilePath, safeStorage }) {
+    this._keyFilePath = keyFilePath || null;
+    this._safeStorage = safeStorage || null;
+    this._masterKey = null;
+    return this._ensureMasterKey();
+  }
+
+  _canUseSafeStorage() {
+    try {
+      return Boolean(
+        this._safeStorage &&
+        typeof this._safeStorage.isEncryptionAvailable === 'function' &&
+        this._safeStorage.isEncryptionAvailable() &&
+        typeof this._safeStorage.encryptString === 'function' &&
+        typeof this._safeStorage.decryptString === 'function'
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  _ensureMasterKey() {
+    if (this._masterKey) return this._masterKey;
+    if (!this._keyFilePath || !this._canUseSafeStorage()) return null;
+
+    if (fs.existsSync(this._keyFilePath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(this._keyFilePath, 'utf8').replace(/^\uFEFF/, ''));
+        if (!raw || typeof raw.key !== 'string') throw new Error('Malformed vault.key.enc');
+        const hex = this._safeStorage.decryptString(Buffer.from(raw.key, 'base64'));
+        const buf = Buffer.from(hex, 'hex');
+        if (buf.length !== KEY_LEN) throw new Error('Invalid vault master key length');
+        this._masterKey = buf;
+        return buf;
+      } catch (err) {
+        console.error('[SecurityVault] Refusing to overwrite unreadable vault.key.enc:', err.message);
+        return null;
+      }
+    }
+
+    // Generate a fresh random 32-byte master key and persist atomically via safeStorage
+    const freshKey = crypto.randomBytes(KEY_LEN);
+    const encB64 = this._safeStorage.encryptString(freshKey.toString('hex')).toString('base64');
+    // Round-trip verify in memory before writing
+    const verifiedHex = this._safeStorage.decryptString(Buffer.from(encB64, 'base64'));
+    if (verifiedHex !== freshKey.toString('hex')) {
+      console.error('[SecurityVault] safeStorage round-trip check failed; staying on V1 read/write');
+      return null;
+    }
+    fs.mkdirSync(path.dirname(this._keyFilePath), { recursive: true });
+    const tmp = `${this._keyFilePath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, backend: 'safeStorage', key: encB64 }, null, 2), 'utf8');
+    fs.renameSync(tmp, this._keyFilePath);
+    this._masterKey = freshKey;
+    return freshKey;
   }
 
   /**
@@ -58,25 +123,32 @@ class SecurityVault {
    * @param {string|null} userPassphrase
    * @returns {Buffer}
    */
-  deriveKey(salt, userPassphrase = null) {
-    const baseSecret = userPassphrase
-      ? Buffer.from(userPassphrase, 'utf8')
-      : this._getMachineSeed();
+  deriveKey(salt, userPassphrase = null, magic = MAGIC_V1) {
+    let baseSecret;
+    if (userPassphrase) {
+      baseSecret = Buffer.from(userPassphrase, 'utf8');
+    } else if (magic === MAGIC_V2) {
+      const mk = this._ensureMasterKey();
+      if (!mk) throw new Error('Authentication failed: V2 vault master key is unavailable');
+      baseSecret = mk;
+    } else {
+      baseSecret = this._getMachineSeed();
+    }
 
     return crypto.pbkdf2Sync(baseSecret, salt, PBKDF2_ROUNDS, KEY_LEN, 'sha512');
   }
 
-  /**
-   * Asynchronous non-blocking PBKDF2-SHA512 key derivation (runs on libuv threadpool).
-   * Produces the exact same 256-bit key as deriveKey().
-   * @param {Buffer} salt
-   * @param {string|null} userPassphrase
-   * @returns {Promise<Buffer>}
-   */
-  deriveKeyAsync(salt, userPassphrase = null) {
-    const baseSecret = userPassphrase
-      ? Buffer.from(userPassphrase, 'utf8')
-      : this._getMachineSeed();
+  deriveKeyAsync(salt, userPassphrase = null, magic = MAGIC_V1) {
+    let baseSecret;
+    if (userPassphrase) {
+      baseSecret = Buffer.from(userPassphrase, 'utf8');
+    } else if (magic === MAGIC_V2) {
+      const mk = this._ensureMasterKey();
+      if (!mk) return Promise.reject(new Error('Authentication failed: V2 vault master key is unavailable'));
+      baseSecret = mk;
+    } else {
+      baseSecret = this._getMachineSeed();
+    }
 
     return new Promise((resolve, reject) => {
       crypto.pbkdf2(baseSecret, salt, PBKDF2_ROUNDS, KEY_LEN, 'sha512', (err, derived) => {
@@ -86,36 +158,29 @@ class SecurityVault {
     });
   }
 
+  _selectWriteMagic(userPassphrase) {
+    if (userPassphrase) return MAGIC_V1; // Password exports stay portable across PCs
+    return this._ensureMasterKey() ? MAGIC_V2 : MAGIC_V1;
+  }
+
   /**
    * Encrypts plaintext string or buffer into an authenticated AES-256-GCM envelope.
-   *
-   * Envelope format (JSON-compatible object):
-   * {
-   *   magic: 'SHEMA_VAULT_GCM_V1',
-   *   version: 1,
-   *   salt: hex,
-   *   iv: hex,
-   *   authTag: hex,
-   *   ciphertext: hex
-   * }
-   *
-   * @param {string|Buffer} plaintext
-   * @param {string|null} userPassphrase
-   * @returns {{ magic: string, version: number, salt: string, iv: string, authTag: string, ciphertext: string }}
+   * Uses SHEMA_VAULT_GCM_V2 when safeStorage master key is configured for local snapshots.
    */
   encrypt(plaintext, userPassphrase = null) {
+    const magic = this._selectWriteMagic(userPassphrase);
     const inputBuf = Buffer.isBuffer(plaintext) ? plaintext : Buffer.from(String(plaintext), 'utf8');
     const salt = crypto.randomBytes(SALT_LEN);
     const iv = crypto.randomBytes(IV_LEN);
-    const key = this.deriveKey(salt, userPassphrase);
+    const key = this.deriveKey(salt, userPassphrase, magic);
 
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     const encrypted = Buffer.concat([cipher.update(inputBuf), cipher.final()]);
     const authTag = cipher.getAuthTag();
 
     return {
-      magic: MAGIC_IDENTIFIER,
-      version: 1,
+      magic,
+      version: magic === MAGIC_V2 ? 2 : 1,
       salt: salt.toString('hex'),
       iv: iv.toString('hex'),
       authTag: authTag.toString('hex'),
@@ -124,24 +189,22 @@ class SecurityVault {
   }
 
   /**
-   * Asynchronous non-blocking encryption producing the identical SHEMA_VAULT_GCM_V1 envelope.
-   * @param {string|Buffer} plaintext
-   * @param {string|null} userPassphrase
-   * @returns {Promise<{ magic: string, version: number, salt: string, iv: string, authTag: string, ciphertext: string }>}
+   * Asynchronous non-blocking encryption producing V2 (local safeStorage key) or V1 envelope.
    */
   async encryptAsync(plaintext, userPassphrase = null) {
+    const magic = this._selectWriteMagic(userPassphrase);
     const inputBuf = Buffer.isBuffer(plaintext) ? plaintext : Buffer.from(String(plaintext), 'utf8');
     const salt = crypto.randomBytes(SALT_LEN);
     const iv = crypto.randomBytes(IV_LEN);
-    const key = await this.deriveKeyAsync(salt, userPassphrase);
+    const key = await this.deriveKeyAsync(salt, userPassphrase, magic);
 
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     const encrypted = Buffer.concat([cipher.update(inputBuf), cipher.final()]);
     const authTag = cipher.getAuthTag();
 
     return {
-      magic: MAGIC_IDENTIFIER,
-      version: 1,
+      magic,
+      version: magic === MAGIC_V2 ? 2 : 1,
       salt: salt.toString('hex'),
       iv: iv.toString('hex'),
       authTag: authTag.toString('hex'),
@@ -178,7 +241,7 @@ class SecurityVault {
       throw new Error('Authentication failed: Unsupported envelope type');
     }
 
-    if (!parsed || parsed.magic !== MAGIC_IDENTIFIER) {
+    if (!parsed || (parsed.magic !== MAGIC_V1 && parsed.magic !== MAGIC_V2)) {
       throw new Error('Authentication failed: Unrecognized vault signature header');
     }
 
@@ -191,7 +254,7 @@ class SecurityVault {
     const authTag = Buffer.from(parsed.authTag, 'hex');
     const ciphertext = Buffer.from(parsed.ciphertext, 'hex');
 
-    const key = this.deriveKey(salt, userPassphrase);
+    const key = this.deriveKey(salt, userPassphrase, parsed.magic);
 
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
     decipher.setAuthTag(authTag);
