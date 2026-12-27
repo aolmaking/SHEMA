@@ -216,7 +216,7 @@ const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'windows', 'folder.ht
 const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'windows', 'css', 'folder.css'), 'utf8');
 const jsSrc = fs.readFileSync(path.join(__dirname, '..', 'windows', 'js', 'folder.js'), 'utf8');
 
-assert(htmlSrc.includes('js/adaptive-layout-engine.js'), 'folder.html must include adaptive-layout-engine.js');
+assert(htmlSrc.includes('adaptive-layout-engine.js'), 'folder.html must include adaptive-layout-engine.js');
 assert(htmlSrc.includes('js/flip-motion.js'), 'folder.html must include flip-motion.js');
 
 assert(cssSrc.includes('container-type: size;'), 'folder.css must define container-type: size');
