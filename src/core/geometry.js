@@ -692,6 +692,145 @@ function getFolderSmartLimits(itemCount, width, height, isExpanded = false, pref
   };
 }
 
+const LAYOUT_RULES = {
+  edgeMargin: 0,       // Open widgets may sit flush against any screen edge (no forced jump)
+  snapMargin: 14,      // Magnetic pull margin during interactive drag
+  widgetGap: 4,        // Collision clearance when shifting a truly overlapping widget
+  folderGap: 16,       // Minimum clearance between separate folders
+  iconSize: 56,        // Canonical desktop mini icon dimension
+  iconMax: 90,         // Upper dimension threshold for mini/icon bounds
+  touchTolerance: 4,   // Ignore touching/minor <=4px graze on restore so stacked layouts stay put
+  expandHomeRadius: 140, // Max icon drift from home anchor before expanding at the icon's new spot
+};
+
+function isFiniteRect(b) {
+  return Boolean(
+    b &&
+    typeof b === 'object' &&
+    Number.isFinite(b.x) &&
+    Number.isFinite(b.y) &&
+    Number.isFinite(b.width) &&
+    Number.isFinite(b.height) &&
+    b.width > 0 &&
+    b.height > 0
+  );
+}
+
+/** True strictly when `b` represents a compact desktop mini icon (<= 90x90). */
+function isIconBounds(b) {
+  return isFiniteRect(b) && b.width <= LAYOUT_RULES.iconMax && b.height <= LAYOUT_RULES.iconMax;
+}
+
+/** True strictly when `b` represents a normal expanded widget (> 90 on at least one axis). */
+function isNormalBounds(b) {
+  return isFiniteRect(b) && (b.width > LAYOUT_RULES.iconMax || b.height > LAYOUT_RULES.iconMax);
+}
+
+/** Returns true only when `a` and `b` overlap strictly deeper than `tolerance` on BOTH axes. */
+function hasSignificantOverlap(a, b, tolerance = 0) {
+  if (!isFiniteRect(a) || !isFiniteRect(b)) return false;
+  const overlapW = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const overlapH = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return overlapW > tolerance && overlapH > tolerance;
+}
+
+/**
+ * Compute the natural mini-icon anchor inside a widget rectangle.
+ * Widgets on the right half anchor to their right edge (RTL column),
+ * widgets on the left half anchor to their left edge.
+ */
+function anchorIconInWidget(widgetBounds, area, iconSize = LAYOUT_RULES.iconSize) {
+  const size = Math.round(iconSize || LAYOUT_RULES.iconSize);
+  const b = widgetBounds || { x: area.x, y: area.y, width: size, height: size };
+  const centerX = b.x + b.width / 2;
+  const areaCenterX = area.x + area.width / 2;
+  const rawX = centerX >= areaCenterX ? (b.x + b.width - size) : b.x;
+  return clampToArea({ x: Math.round(rawX), y: Math.round(b.y), width: size, height: size }, area);
+}
+
+/**
+ * Resolve where an expanding widget should appear.
+ * Restores exact `prevNormalBounds` unless the user dragged the icon far from its home anchor.
+ */
+function resolveExpandTarget(iconBounds, prevNormalBounds, sizeDims, area, opts = {}) {
+  const radius = opts.homeRadius ?? LAYOUT_RULES.expandHomeRadius;
+  const fallbackW = Math.round((sizeDims && sizeDims[0]) || 320);
+  const fallbackH = Math.round((sizeDims && sizeDims[1]) || 240);
+  const hasPrev = isNormalBounds(prevNormalBounds);
+  const w = Math.round(hasPrev ? prevNormalBounds.width : fallbackW);
+  const h = Math.round(hasPrev ? prevNormalBounds.height : fallbackH);
+
+  if (hasPrev) {
+    const home = clampToArea({ ...prevNormalBounds, width: w, height: h }, area);
+    if (!isIconBounds(iconBounds)) return home;
+    // If the icon still sits within (or near) its saved home rectangle — regardless of whether
+    // it was anchored to the left, right, or grid-snapped corner — restore exact home bounds!
+    const dxRect = Math.max(home.x - (iconBounds.x + iconBounds.width), 0, iconBounds.x - (home.x + home.width));
+    const dyRect = Math.max(home.y - (iconBounds.y + iconBounds.height), 0, iconBounds.y - (home.y + home.height));
+    if (Math.hypot(dxRect, dyRect) <= Math.min(radius, 96)) return home;
+  }
+
+  // User dragged the mini icon somewhere new: expand anchored at the icon's side (edgeMargin = 0).
+  const icon = isFiniteRect(iconBounds) ? iconBounds : { x: area.x, y: area.y, width: LAYOUT_RULES.iconSize, height: LAYOUT_RULES.iconSize };
+  const onRightHalf = (icon.x + icon.width / 2) >= (area.x + area.width / 2);
+  const targetX = onRightHalf ? (icon.x + icon.width - w) : icon.x;
+  const targetY = icon.y;
+  return clampToArea({ x: Math.round(targetX), y: Math.round(targetY), width: w, height: h }, area);
+}
+
+/**
+ * Smart non-destructive open/restore placement.
+ * - Never pushes a widget away from flush screen edges (`edgeMargin = 0`).
+ * - Leaves snugly stacked or lightly touching layouts untouched (`touchTolerance`).
+ * - Only shifts on genuine deep overlaps, preferring minimal displacement over sideways ejection.
+ */
+function resolveSmartOpenBounds(target, area, obstacles = [], opts = {}) {
+  const gap = opts.gap ?? LAYOUT_RULES.widgetGap;
+  const touchTolerance = opts.touchTolerance ?? LAYOUT_RULES.touchTolerance;
+  const clamped = clampToArea(target, area);
+
+  if (opts.respectOverlap === false || !Array.isArray(obstacles) || obstacles.length === 0) {
+    return clamped;
+  }
+
+  const validObs = obstacles.filter(isFiniteRect);
+  if (validObs.length === 0) return clamped;
+
+  const hasDeepOverlap = validObs.some((o) => hasSignificantOverlap(clamped, o, touchTolerance));
+  if (!hasDeepOverlap) {
+    return clamped;
+  }
+
+  // Prefer normal collision avoidance with `gap` when it stays reasonably close.
+  const avoided = avoidCollisions(clamped, area, validObs, gap);
+  const avoidedDist = Math.hypot(avoided.x - clamped.x, avoided.y - clamped.y);
+  const tight = avoidedDist > clamped.width + 24 ? avoidCollisions(clamped, area, validObs, 0) : avoided;
+  const tightDist = Math.hypot(tight.x - clamped.x, tight.y - clamped.y);
+  return (tightDist < avoidedDist && !validObs.some((o) => hasSignificantOverlap(tight, o, 0))) ? tight : avoided;
+}
+
+/**
+ * Smart minimize target resolver.
+ * - Rejects corrupted full-size `iconBounds` automatically.
+ * - Anchors new icons on the widget's nearest screen-edge column.
+ * - When grid snapping is enabled, resolves collisions strictly against other mini icons
+ *   so nearby open widgets never hurl a closing widget across the desktop.
+ */
+function resolveSmartMinimizeBounds(currentBounds, savedIconBounds, area, obstacles = [], opts = {}) {
+  const iconSize = opts.iconSize ?? LAYOUT_RULES.iconSize;
+  const candidate = isIconBounds(savedIconBounds)
+    ? clampToArea({ ...savedIconBounds, width: iconSize, height: iconSize }, area)
+    : anchorIconInWidget(currentBounds, area, iconSize);
+
+  if (!opts.snapEnabled) {
+    return clampToArea(candidate, area);
+  }
+
+  const grid = opts.grid || getDesktopGridMetrics();
+  const miniObstacles = (obstacles || []).filter(isIconBounds);
+  return snapToDesktopGrid(candidate, area, miniObstacles, { ...grid, iconW: iconSize, iconH: iconSize, avoidCollisions: true });
+}
+
 const { calculateAdaptiveLayout } = require('./adaptive-layout-engine');
 
 module.exports = {
@@ -699,6 +838,9 @@ module.exports = {
   getDesktopGridMetrics, prefetchDesktopGridMetrics, snapToDesktopGrid, packMiniGrid, calculateAdaptiveLayout,
   avoidCollisions, intersectsWithGap, displaceDesktopCollisions,
   getFolderSmartLimits,
+  isIconBounds, isNormalBounds, hasSignificantOverlap, anchorIconInWidget,
+  resolveExpandTarget, resolveSmartOpenBounds, resolveSmartMinimizeBounds,
+  LAYOUT_RULES,
   SNAP, GAP, MARGIN,
 };
 

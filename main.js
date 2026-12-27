@@ -535,8 +535,65 @@ function widgetSetting(id) {
 
 function patchWidget(id, patch) {
   const all = settings.get('widgets', {});
-  all[id] = { ...(all[id] || {}), ...patch };
+  const safePatch = { ...(patch || {}) };
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'iconBounds') && safePatch.iconBounds != null && !geo.isIconBounds(safePatch.iconBounds)) {
+    delete safePatch.iconBounds;
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'prevNormalBounds') && safePatch.prevNormalBounds != null && !geo.isNormalBounds(safePatch.prevNormalBounds)) {
+    delete safePatch.prevNormalBounds;
+  }
+  all[id] = { ...(all[id] || {}), ...safePatch };
   settings.set('widgets', all);
+}
+
+function sameBounds(a, b) {
+  return Boolean(
+    a && b &&
+    Math.round(a.x) === Math.round(b.x) &&
+    Math.round(a.y) === Math.round(b.y) &&
+    Math.round(a.width) === Math.round(b.width) &&
+    Math.round(a.height) === Math.round(b.height)
+  );
+}
+
+/**
+ * Execute a widget size/mode transition atomically without Windows DWM rendering
+ * an intermediate shrunk/shifted frame or `persist()` saving transient bounds.
+ */
+function runAtomicBoundsTransition(win, fn) {
+  if (!win || win.isDestroyed()) return fn();
+  win._inModeTransition = true;
+  if (win._modeTransitionTimer) clearTimeout(win._modeTransitionTimer);
+  if (win._opacityRestoreTimer) clearTimeout(win._opacityRestoreTimer);
+
+  let dimmed = false;
+  try {
+    if (win.isVisible() && typeof win.setOpacity === 'function') {
+      win.setOpacity(0);
+      dimmed = true;
+    }
+  } catch (_) {}
+
+  let result;
+  try {
+    result = fn();
+  } finally {
+    if (dimmed) {
+      win._opacityRestoreTimer = setTimeout(() => {
+        win._opacityRestoreTimer = null;
+        try {
+          if (!win.isDestroyed() && typeof win.setOpacity === 'function') win.setOpacity(1);
+        } catch (_) {}
+      }, 36);
+      win._opacityRestoreTimer.unref?.();
+    }
+    win._modeTransitionTimer = setTimeout(() => {
+      win._modeTransitionTimer = null;
+      if (!win.isDestroyed()) win._inModeTransition = false;
+    }, 150);
+    win._modeTransitionTimer.unref?.();
+  }
+  return result;
 }
 
 /* ==================================================================== *
@@ -1259,23 +1316,33 @@ function createWidget(id, opts = {}) {
   if (!spec) return null;
   const saved = widgetSetting(id);
   const isIconSaved = Boolean(saved && (saved.size === 'icon' || saved.isMini || (saved.bounds && saved.bounds.width <= 90)));
-  const rawBounds = opts.bounds || ((isIconSaved && saved && saved.iconBounds) ? saved.iconBounds : (saved && saved.bounds));
+  const validSavedIcon = (saved && geo.isIconBounds(saved.iconBounds)) ? saved.iconBounds : null;
+  const rawBounds = opts.bounds || ((isIconSaved && validSavedIcon) ? validSavedIcon : (saved && saved.bounds));
   let bounds = opts.bounds || safeBounds(id, rawBounds) || computeLayout()[id]
     || geo.clampToArea({ x: 0, y: 0, width: spec.sizes[spec.size][0], height: spec.sizes[spec.size][1] }, primaryArea());
   if (bounds) {
     const area = areaFor(bounds);
     const snapEnabled = settings.get('snapToDesktopGrid') !== false;
+    const preventOverlap = Boolean(settings.get('preventOpenWidgetsOverlap', true));
     const existingWin = windows.get(id);
     const others = otherWidgetBounds(existingWin);
     if (isIconSaved) {
-      if (snapEnabled) {
+      const miniOthers = others.filter((o) => geo.isIconBounds(o));
+      const candidateIcon = geo.clampToArea({ ...bounds, width: 56, height: 56 }, area);
+      const collidesMini = miniOthers.some((o) => geo.hasSignificantOverlap(candidateIcon, o, 0));
+      if (collidesMini && snapEnabled) {
         const grid = geo.getDesktopGridMetrics();
-        bounds = geo.snapToDesktopGrid({ ...bounds, width: 56, height: 56 }, area, others, { ...grid, avoidCollisions: true });
+        bounds = geo.snapToDesktopGrid(candidateIcon, area, miniOthers, { ...grid, avoidCollisions: true });
+      } else if (collidesMini) {
+        bounds = geo.avoidCollisions(candidateIcon, area, miniOthers, 4);
       } else {
-        bounds = geo.avoidCollisions({ ...bounds, width: 56, height: 56 }, area, others, 4);
+        // Already sits cleanly at its saved spot with zero collision — never jump it on startup!
+        bounds = candidateIcon;
       }
-    } else {
+    } else if (preventOverlap && others.some((o) => geo.hasSignificantOverlap(bounds, o, geo.LAYOUT_RULES.touchTolerance))) {
       bounds = geo.avoidCollisions(bounds, area, others, 4);
+    } else {
+      bounds = geo.clampToArea(bounds, area);
     }
   }
   debugLog(`createWidget ${id} bounds: ${JSON.stringify(bounds)}`);
@@ -1356,8 +1423,8 @@ function createWidget(id, opts = {}) {
 
   win.once('ready-to-show', () => {
     debugLog(`[${id}] ready-to-show event fired!`);
-    // Windows may nudge a new window; put it exactly where it belongs.
-    win.setBounds(bounds);
+    // Windows may nudge a new window; put it back only if it actually shifted.
+    if (!sameBounds(win.getBounds(), bounds)) win.setBounds(bounds);
     if (!win._revealed) {
       setTimeout(() => {
         if (!win.isDestroyed() && !win._revealed) {
@@ -1378,12 +1445,12 @@ function createWidget(id, opts = {}) {
   });
 
   const persist = debounce(() => {
-    if (win.isDestroyed()) return;
+    if (win.isDestroyed() || win._inModeTransition) return;
     let curBounds = win.getBounds();
-    if (curBounds.width <= 90 && curBounds.height <= 90) {
+    if (geo.isIconBounds(curBounds)) {
       curBounds = { ...curBounds, width: 56, height: 56 };
       patchWidget(id, { bounds: curBounds, iconBounds: curBounds, isMini: true, size: 'icon' });
-    } else {
+    } else if (geo.isNormalBounds(curBounds)) {
       patchWidget(id, { bounds: curBounds, prevNormalBounds: curBounds, isMini: false });
     }
     settings.save();
@@ -1635,7 +1702,7 @@ function setWidgetSize(id, key) {
   const size = geo.clampSize(w, h, area, spec.min, spec.max);
   let next = geo.clampToArea({ x: b.x + b.width - size.width, y: b.y, ...size }, area);
   next = applyDesktopCollisionDisplacement(id, next, win);
-  win.setBounds(next);
+  if (!sameBounds(win.getBounds(), next)) win.setBounds(next);
   if (isFolder) {
     const folders = getFolders();
     if (folders[id]) {
@@ -1682,31 +1749,45 @@ function toggleWidgetMini(win) {
   const spec = WIDGETS[id];
   const b = win.getBounds();
   const curSetting = widgetSetting(id) || {};
-  const isIcon = (b.width <= 90 && b.height <= 90) || (curSetting.size === 'icon') || Boolean(curSetting.isMini);
+  // Determine current mode strictly from live window geometry so stale flags never corrupt iconBounds
+  const isIcon = b.width <= 90 && b.height <= 90;
 
   if (isIcon) {
-    // 1. SMART OPEN: Save icon's current position so next minimize returns exactly here!
+    // 1. SMART OPEN: Save icon's current valid position and restore exact saved home unless user dragged icon far away
     patchWidget(id, { iconBounds: b, isMini: false });
-    try { win.webContents.send('widget:prepare-expand'); } catch (_) { }
-    win.setResizable(true);
-    win.setMinimumSize(spec.min[0], spec.min[1]);
-    win.setMaximumSize(spec.max[0], spec.max[1]);
 
     const targetSize = curSetting.prevNormalKey || win._prevNormalKey || (spec.sizes.m ? 'm' : 's');
-    const prevBounds = curSetting.prevNormalBounds || win._prevNormalBounds;
+    const prevBounds = geo.isNormalBounds(curSetting.prevNormalBounds)
+      ? curSetting.prevNormalBounds
+      : (geo.isNormalBounds(win._prevNormalBounds) ? win._prevNormalBounds : null);
     const targetW = prevBounds?.width || spec.sizes[targetSize]?.[0] || spec.sizes.m?.[0] || 320;
     const targetH = prevBounds?.height || spec.sizes[targetSize]?.[1] || spec.sizes.m?.[1] || 240;
     const area = areaFor(b);
+    const preventOverlap = Boolean(settings.get('preventOpenWidgetsOverlap', true));
 
-    // Anchor expansion seamlessly at the icon's desktop position!
-    let targetX = Math.max(area.x + 8, Math.min(area.x + area.width - targetW - 8, b.x));
-    let targetY = Math.max(area.y + 8, Math.min(area.y + area.height - targetH - 8, b.y));
-    let next = { x: Math.round(targetX), y: Math.round(targetY), width: targetW, height: targetH };
-    next = applyDesktopCollisionDisplacement(id, next, win);
-    win.setBounds(next);
-    win.show();
-    win.focus();
-    patchWidget(id, { bounds: next, size: currentSizeKey(id) || targetSize, isMini: false });
+    const expandedCandidate = geo.resolveExpandTarget(b, prevBounds, [targetW, targetH], area);
+    const obstacles = otherWidgetBounds(win);
+    const next = geo.resolveSmartOpenBounds(expandedCandidate, area, obstacles, {
+      respectOverlap: preventOverlap,
+      gap: 4,
+      touchTolerance: geo.LAYOUT_RULES.touchTolerance,
+    });
+
+    runAtomicBoundsTransition(win, () => {
+      win.setResizable(true);
+      win.setMinimumSize(spec.min[0], spec.min[1]);
+      win.setMaximumSize(spec.max[0], spec.max[1]);
+      if (!sameBounds(win.getBounds(), next)) win.setBounds(next);
+      try { win.webContents.send('widget:prepare-expand'); } catch (_) { }
+      win.show();
+      win.focus();
+    });
+
+    const nextPatch = { bounds: next, size: currentSizeKey(id) || targetSize, isMini: false };
+    if (sameBounds(next, expandedCandidate) && geo.isNormalBounds(next)) {
+      nextPatch.prevNormalBounds = next;
+    }
+    patchWidget(id, nextPatch);
     settings.flush();
     try { win.webContents.send('settings:changed', publicSettings()); } catch (_) { }
     const settingsWin = windows.get('settings');
@@ -1715,16 +1796,19 @@ function toggleWidgetMini(win) {
     }
     return win.getBounds();
   } else {
-    // 2. SMART MINIMIZE: Save current normal size & location
-    const normalKey = currentSizeKey(id) || curSetting.size || 'm';
-    win._prevNormalBounds = b;
-    win._prevNormalKey = normalKey;
+    // 2. SMART MINIMIZE: Save current normal size & location (only when genuinely normal-sized)
+    const normalKey = currentSizeKey(id) || (curSetting.size && curSetting.size !== 'icon' ? curSetting.size : 'm');
+    if (geo.isNormalBounds(b)) {
+      win._prevNormalBounds = b;
+      win._prevNormalKey = normalKey;
+    }
 
     const folder = getFolderOfWidget(id);
     if (folder) {
       // Widget belongs to an active folder: return it cleanly into the folder box without leaving a desktop mini icon!
+      win._inModeTransition = true;
       patchWidget(id, {
-        prevNormalBounds: b,
+        ...(geo.isNormalBounds(b) ? { prevNormalBounds: b } : {}),
         prevNormalKey: normalKey,
         isMini: true,
         size: 'icon',
@@ -1740,34 +1824,33 @@ function toggleWidgetMini(win) {
       return null;
     }
 
-    patchWidget(id, {
-      prevNormalBounds: b,
-      prevNormalKey: normalKey,
-      isMini: true,
-      size: 'icon',
-    });
-
-    try { win.webContents.send('widget:prepare-mini'); } catch (_) { }
-    win.setMinimumSize(48, 48);
-    win.setMaximumSize(90, 90);
-    win.setResizable(false);
-
-    // If widget was previously placed in an icon position, fly right back to it snapped to desktop grid or freely positioned
     const area = areaFor(b);
     const snapEnabled = settings.get('snapToDesktopGrid') !== false;
-    const candidate = (curSetting.iconBounds && curSetting.iconBounds.width <= 90)
-      ? { ...curSetting.iconBounds, width: 56, height: 56 }
-      : { x: b.x, y: b.y, width: 56, height: 56 };
-    let next;
-    if (snapEnabled) {
-      const grid = geo.getDesktopGridMetrics();
-      next = geo.snapToDesktopGrid(candidate, area, otherWidgetBounds(win), { ...grid, avoidCollisions: true });
-    } else {
-      next = geo.clampToArea(candidate, area);
-      next = applyDesktopCollisionDisplacement(id, next, win);
-    }
-    win.setBounds(next);
-    patchWidget(id, { bounds: next, iconBounds: next, size: 'icon', isMini: true });
+    const grid = snapEnabled ? geo.getDesktopGridMetrics() : null;
+    const next = geo.resolveSmartMinimizeBounds(b, curSetting.iconBounds, area, otherWidgetBounds(win), {
+      snapEnabled,
+      grid,
+      iconSize: 56,
+    });
+
+    runAtomicBoundsTransition(win, () => {
+      try { win.webContents.send('widget:prepare-mini'); } catch (_) { }
+      win.setResizable(true);
+      win.setMinimumSize(48, 48);
+      // Move & shrink to final target BEFORE clamping maximumSize so Windows never shrinks at the old spot first!
+      win.setBounds(next);
+      win.setMaximumSize(90, 90);
+      win.setResizable(false);
+    });
+
+    patchWidget(id, {
+      ...(geo.isNormalBounds(b) ? { prevNormalBounds: b } : {}),
+      prevNormalKey: normalKey,
+      bounds: next,
+      iconBounds: next,
+      size: 'icon',
+      isMini: true,
+    });
     settings.flush();
     try { win.webContents.send('settings:changed', publicSettings()); } catch (_) { }
     const settingsWin = windows.get('settings');
@@ -2898,9 +2981,12 @@ function applyDesktopCollisionDisplacement(placedId, targetBounds, win) {
     // "خلي الويتجيت الجديده ( الي بتفتح دلوقتي ) هي الي مكانها يتغير مش الي بالفعل مفتوحيين"
     // When a widget is opened or placed:
     // All already-open widgets and desktop elements are fixed obstacles and remain stationary.
-    // The newly opened widget changes its position to avoid collisions (tight gap: 4px).
+    // Ignore tiny touching/edge-graze spacing so tightly stacked widgets never jump sideways!
     const obstacles = allDesktopElements.map(e => e.bounds);
-    placedBounds = geo.avoidCollisions(targetBounds, area, obstacles, 4);
+    const hasDeepOverlap = obstacles.some((o) => geo.hasSignificantOverlap(targetBounds, o, geo.LAYOUT_RULES.touchTolerance));
+    placedBounds = hasDeepOverlap
+      ? geo.avoidCollisions(targetBounds, area, obstacles, 4)
+      : geo.clampToArea(targetBounds, area);
     displacedBounds = {};
   }
 
@@ -2927,8 +3013,8 @@ function applyDesktopCollisionDisplacement(placedId, targetBounds, win) {
     }
   }
 
-  // Apply to placed window
-  if (win && !win.isDestroyed()) {
+  // Apply to placed window only when bounds actually changed
+  if (win && !win.isDestroyed() && !sameBounds(win.getBounds(), placedBounds)) {
     win.setBounds(placedBounds);
   }
 
@@ -4583,7 +4669,9 @@ function registerIpc() {
     targetX = Math.max(area.x + 8, Math.min(area.x + area.width - targetW - 8, targetX));
     targetY = Math.max(area.y + 8, Math.min(area.y + area.height - targetH - 8, targetY));
     const next = { x: targetX, y: targetY, width: targetW, height: targetH };
-    win.setBounds(next);
+    runAtomicBoundsTransition(win, () => {
+      if (!sameBounds(win.getBounds(), next)) win.setBounds(next);
+    });
     return next;
   });
 
@@ -4599,7 +4687,7 @@ function registerIpc() {
       width: 144,
       height: 144,
     };
-    const next = applyDesktopCollisionDisplacement(fid, compactBounds, win);
+    const next = runAtomicBoundsTransition(win, () => applyDesktopCollisionDisplacement(fid, compactBounds, win));
     if (fid) {
       const folders = getFolders();
       if (folders[fid]) {
@@ -4730,8 +4818,14 @@ function registerIpc() {
       targetBounds = geo.clampToArea({ x: fx, y: fy, width: w, height: h }, area);
     }
 
-    // 2. Apply desktop collision displacement (displaces mini icons if needed; open widgets & folders freely overlap)
-    targetBounds = applyDesktopCollisionDisplacement(wid, targetBounds, existingWin);
+    // 2. Apply smart collision handling (only shifts on genuine overlap; skips open widgets/folders when disabled)
+    targetBounds = existingWin && !existingWin.isDestroyed()
+      ? applyDesktopCollisionDisplacement(wid, targetBounds, existingWin)
+      : geo.resolveSmartOpenBounds(targetBounds, area, otherWidgetBounds(null), {
+        respectOverlap: Boolean(settings.get('preventOpenWidgetsOverlap', true)),
+        gap: 4,
+        touchTolerance: geo.LAYOUT_RULES.touchTolerance,
+      });
 
     // Set widget to OPEN, FULL, and FUNCTIONAL state (NOT an icon!)
     patchWidget(wid, {
@@ -4739,24 +4833,26 @@ function registerIpc() {
       isMini: false,
       size: targetSize,
       bounds: targetBounds,
-      prevNormalBounds: targetBounds,
+      ...(geo.isNormalBounds(targetBounds) ? { prevNormalBounds: targetBounds } : {}),
       prevNormalKey: targetSize,
       inFolder: folderId,
     });
 
     let win = windows.get(wid);
     if (win && !win.isDestroyed()) {
-      win.setMinimumSize(spec.min[0], spec.min[1]);
-      win.setMaximumSize(spec.max[0], spec.max[1]);
-      win.setResizable(true);
-      win.setBounds(targetBounds);
-      win.show();
-      win.focus();
-      try { win.moveTop(); } catch (_) { }
+      runAtomicBoundsTransition(win, () => {
+        win.setMinimumSize(spec.min[0], spec.min[1]);
+        win.setMaximumSize(spec.max[0], spec.max[1]);
+        win.setResizable(true);
+        if (!sameBounds(win.getBounds(), targetBounds)) win.setBounds(targetBounds);
+        win.show();
+        win.focus();
+        try { win.moveTop(); } catch (_) { }
+      });
     } else {
       win = createWidget(wid, { immediateShow: true, bounds: targetBounds });
       if (win && !win.isDestroyed()) {
-        win.setBounds(targetBounds);
+        if (!sameBounds(win.getBounds(), targetBounds)) win.setBounds(targetBounds);
         win.show();
         win.focus();
         try { win.moveTop(); } catch (_) { }

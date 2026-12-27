@@ -1081,16 +1081,16 @@
         e.stopPropagation();
         e.preventDefault();
         const isMini = document.documentElement.dataset.appIcon === '1' || document.documentElement.dataset.compact === 'ultra';
-        if (isMini) {
-          prepareDOMForExpand();
-        } else {
-          prepareDOMForMini();
-        }
         if (window.widgets?.win?.toggleMini) {
+          // Let main.js run the opacity-masked atomic bounds transition and trigger prepare-mini/expand
           await window.widgets.win.toggleMini();
-        } else if (window.widgets?.widgetSize) {
-          const nextSize = isMini ? 'm' : 'icon';
-          await window.widgets.widgetSize(PAGE, nextSize);
+        } else {
+          if (isMini) prepareDOMForExpand();
+          else prepareDOMForMini();
+          if (window.widgets?.widgetSize) {
+            const nextSize = isMini ? 'm' : 'icon';
+            await window.widgets.widgetSize(PAGE, nextSize);
+          }
         }
       },
     }, icon('minus'));
@@ -1109,13 +1109,12 @@
         // The habits widget is the ONLY widget that does NOT close on double-click/double-tap
         if (isHabits && !isMini) return;
         if (e.target.closest('button, input, textarea, a, .grip, .rz, [contenteditable]')) return;
-        if (isMini) {
+        if (window.widgets?.win?.toggleMini) {
+          window.widgets.win.toggleMini();
+        } else if (isMini) {
           prepareDOMForExpand();
         } else {
           prepareDOMForMini();
-        }
-        if (window.widgets?.win?.toggleMini) {
-          window.widgets.win.toggleMini();
         }
       });
     }
