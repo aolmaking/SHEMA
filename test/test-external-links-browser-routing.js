@@ -13,7 +13,8 @@ const ROOT = path.join(__dirname, '..');
 // 1. Verify main.js global web-contents-created & setWindowOpenHandler
 console.log('\n[1/4] Verifying main.js Electron window interception handlers...');
 const mainSrc = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8')
-  + '\n' + fs.readFileSync(path.join(ROOT, 'src', 'main', 'services.js'), 'utf8');
+  + '\n' + fs.readFileSync(path.join(ROOT, 'src', 'main', 'services.js'), 'utf8')
+  + '\n' + fs.readFileSync(path.join(ROOT, 'src', 'main', 'ipc.js'), 'utf8');
 
 assert(mainSrc.includes("app.on('web-contents-created'"), 'main.js must listen to web-contents-created globally');
 assert(mainSrc.includes('contents.setWindowOpenHandler'), 'main.js must set setWindowOpenHandler on webContents');
