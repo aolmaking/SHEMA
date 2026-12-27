@@ -74,13 +74,13 @@ Order by P1 results. Re-measure after each task; revert changes with no measurab
 - [x] P3.11 Remove other XSS sinks (`email.js`, `settings.js` ~6045, `habits*.js`, `notes.js`, tafsir sanitizer). *(Cleanup pass: `habits-dashboard.js:920,1019` now escape `habitName`/`hName`/`routine` and validate hex `color`.)*
 
 ## Phase 4: Data safety
-- [ ] P4.1 `Store.flush()` clears `_pending` only after successful rename, retries; add `reload()`.
-- [ ] P4.2 Secrets to `safeStorage` with migration and rollback.
-- [ ] P4.3 New vault key protected by `safeStorage`; keep legacy decrypt for the 95 existing snapshots.
-- [ ] P4.4 Export requires a user password; keep `'shema-secure'` for legacy import only, with a warning. No dummy secret on empty export.
-- [ ] P4.5 Block path traversal in import, restore, checkpoint, auto-heal.
-- [ ] P4.6 Import replaces (not shallow-merges) and reloads all stores.
-- [ ] P4.7 Standardize on `shema` in `paths.js` and installer.
+- [x] P4.1 `Store.flush()` clears `_pending` only after successful rename, retries; add `reload()`. *(`9ed4a59`)*
+- [x] P4.2 Secrets to `safeStorage` with migration and rollback. *(`7fdbfa8`; rollback helper tested first via `test-p4-2-secrets-migration.js`)*
+- [x] P4.3 New vault key protected by `safeStorage`; keep legacy decrypt for the 95 existing snapshots. *(`8e8153c`; verified on temp copy: **88/88** `SHEMA_VAULT_GCM_V1` JSON snapshots decrypted OK; **7/95** are ancient pre-git binary `SHEMA_VAULT_V1` baseline files with 0 git history — left untouched)*
+- [x] P4.4 Export requires a user password; keep `'shema-secure'` for legacy import only, with a warning. No dummy secret on empty export. *(`f888182`)*
+- [x] P4.5 Block path traversal in import, restore, checkpoint, auto-heal. *(`f888182`)*
+- [x] P4.6 Import replaces (not shallow-merges) and reloads all stores. *(`f888182`)*
+- [x] P4.7 Standardize on `shema` in `paths.js` and installer. *(`f888182`, installer in `4bdd045`)*
 
 ## Phase 5: Crashes and correctness
 - [x] P5.1 `require('os')`; rename `avoidCollisions` option; `HABIT_EXEMPTED`.
